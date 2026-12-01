@@ -1,0 +1,153 @@
+package org.firstinspires.ftc.teamcode;
+
+import static com.pedropathing.api.Paths.*;
+import com.pedropathing.api.Paths;
+
+import com.pedropathing.api.PoseFactory;
+import com.pedropathing.follower.Follower;
+import com.pedropathing.math.Pose;
+import com.pedropathing.paths.Path;
+import com.pedropathing.ivy.Command;
+import com.pedropathing.ivy.Scheduler;
+import static com.pedropathing.ivy.Scheduler.schedule;
+import static com.pedropathing.ivy.commands.Commands.*;
+import static com.pedropathing.ivy.groups.Groups.sequential;
+import static com.pedropathing.ivy.pedro.PedroCommands.follow;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
+import com.pedropathing.paths.interpolator.Interpolator;
+
+import org.firstinspires.ftc.teamcode.pedro.Constants;
+
+@Autonomous(name = "2Tip", group = "Autonomous")
+public class bad2Tip extends LinearOpMode {
+
+    private Follower follower;
+    private ScoringHardware scoring;
+
+    private final PoseFactory poseFactory = PoseFactory.degrees();
+
+    private final Pose start = poseFactory.of(59.3429, 7.9925, 90);
+    private final Pose prepareToCollectSpike = poseFactory.of(23.0187, 7.8559, 180);
+    private final Pose prepareToCollectSpikeControl1 = poseFactory.of(41.5677, 23.069, 0);
+    private final Pose prepareToCollectSpikeSegment1Start = poseFactory.of(23.0187, 7.8559, 270);
+    private final Pose prepareToCollectSpikeSegment1End = poseFactory.of(23.0187, 7.8559, 270);
+    private final Pose prepareToCollectSpikeSegment2Start = poseFactory.of(23.0187, 7.8559, 270);
+    private final Pose prepareToCollectSpikeSegment2End = poseFactory.of(23.0187, 7.8559, 180);
+    private final Pose prepareToCollectSpikeSegment3Start = poseFactory.of(23.0187, 7.8559, 180);
+    private final Pose prepareToCollectSpikeSegment3End = poseFactory.of(23.0187, 7.8559, 180);
+    private final Pose collectSpike = poseFactory.of(8.36, 7.86, 179.984);
+    private final Pose driveToShoot2 = poseFactory.of(59.3266, 131.7803, 90);
+    private final Pose driveToShoot2Control1 = poseFactory.of(32.8374, 70.0747, 0);
+    private final Pose driveToShoot2Control2 = poseFactory.of(26.0346, 130.6601, 0);
+    private final Pose driveToShoot2Control3 = poseFactory.of(62.5664, 108.83, 0);
+    private final Pose driveToShoot2Segment1Start = poseFactory.of(59.3266, 131.7803, 180);
+    private final Pose driveToShoot2Segment1End = poseFactory.of(59.3266, 131.7803, 180);
+    private final Pose driveToShoot2Segment2Start = poseFactory.of(59.3266, 131.7803, 180);
+    private final Pose driveToShoot2Segment2End = poseFactory.of(59.3266, 131.7803, 90);
+    private final Pose prepareToFlowerIntake = poseFactory.of(46.7148, 114.7991, 90);
+    private final Pose prepareToFlowerIntakeControl1 = poseFactory.of(63.7557, 112.0825, 0);
+    private final Pose collectFlower = poseFactory.of(46.71, 125.0197, 90.0267);
+    private final Pose outFromFlower = poseFactory.of(46.71, 114.8, 90);
+    private final Pose driveToShoot2FromFlower = poseFactory.of(59.33, 131.78, 90);
+    private final Pose driveToShoot2FromFlowerControl1 = poseFactory.of(64.0898, 112.233, 0);
+    private final Pose park = poseFactory.of(13.0804, 88.6427, 0);
+    private final Pose parkControl1 = poseFactory.of(65.2451, 108.3786, 0);
+    private final Pose parkControl2 = poseFactory.of(21.7418, 130.6269, 0);
+    private final Pose parkControl3 = poseFactory.of(33.7381, 69.1183, 0);
+    private final Pose parkSegment1Heading = poseFactory.of(13.0804, 88.6427, 90);
+    private final Pose parkSegment2Start = poseFactory.of(13.0804, 88.6427, 90);
+    private final Pose parkSegment2End = poseFactory.of(13.0804, 88.6427, 0);
+
+    // Autonomous routine
+    public Command autoRoutine() {
+        return sequential(
+                scoring.shootSequence(),
+                scoring.spinUpOnlyCommand,
+                follow(follower, prepareToCollectSpike()),
+                scoring.intakeAndFlywheelCommand,
+                follow(follower, collectSpike()),
+                waitMs(500),
+                scoring.spinUpOnlyCommand,
+                follow(follower, driveToShoot2()),
+                scoring.alreadyOnFlywheelShootSequenceKeepOn(),
+                follow(follower, prepareToFlowerIntake()),
+                scoring.flowerIntakeCommand,
+                waitMs(500),
+                scoring.intakeAndFlywheelCommand,
+                follow(follower, collectFlower()),
+                waitMs(500),
+                follow(follower, outFromFlower()),
+                follow(follower, collectFlower()),
+                waitMs(500),
+                follow(follower, outFromFlower()),
+                scoring.flowerUpCommand,
+                waitMs(500),
+                scoring.spinUpOnlyCommand,
+                follow(follower, driveToShoot2FromFlower()),
+                scoring.alreadyOnFlywheelShootSequenceKeepOn(),
+                follow(follower, park())
+        );
+    }
+
+    @Override
+    public void runOpMode() {
+        Scheduler.reset();
+        follower = Constants.create(hardwareMap);
+        follower.setPose(start);
+        follower.update();
+
+        scoring = new ScoringHardware(hardwareMap);
+
+        waitForStart();
+        schedule(autoRoutine());
+
+        while (opModeIsActive()) {
+            follower.update();
+            Scheduler.execute();
+
+            telemetry.addData("x", follower.pose().x());
+            telemetry.addData("y", follower.pose().y());
+            telemetry.addData("heading", follower.pose().heading());
+
+            if (follower.currentPath() != null) {
+                telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
+                telemetry.addData("Path number", follower.pathIndex());
+            }
+
+            telemetry.update();
+        }
+    }
+
+    public Path prepareToCollectSpike() {
+        return Paths.curve(start, prepareToCollectSpikeControl1, prepareToCollectSpike).heading(Interpolator.piecewise().until(0.2, Interpolator.linear(prepareToCollectSpikeSegment1Start, prepareToCollectSpikeSegment1End)).until(0.6, Interpolator.linear(prepareToCollectSpikeSegment2Start, prepareToCollectSpikeSegment2End)).until(1, Interpolator.linear(prepareToCollectSpikeSegment3Start, prepareToCollectSpikeSegment3End)));
+    }
+
+    public Path collectSpike() {
+        return Paths.line(prepareToCollectSpike, collectSpike).tangent();
+    }
+
+    public Path driveToShoot2() {
+        return Paths.curve(collectSpike, driveToShoot2Control1, driveToShoot2Control2, driveToShoot2Control3, driveToShoot2).heading(Interpolator.piecewise().until(0.5, Interpolator.linear(driveToShoot2Segment1Start, driveToShoot2Segment1End)).until(1, Interpolator.linear(driveToShoot2Segment2Start, driveToShoot2Segment2End)));
+    }
+
+    public Path prepareToFlowerIntake() {
+        return Paths.curve(driveToShoot2, prepareToFlowerIntakeControl1, prepareToFlowerIntake).constant(prepareToFlowerIntake);
+    }
+
+    public Path collectFlower() {
+        return Paths.line(prepareToFlowerIntake, collectFlower).tangent();
+    }
+
+    public Path outFromFlower() {
+        return Paths.line(collectFlower, outFromFlower).reverseTangent();
+    }
+
+    public Path driveToShoot2FromFlower() {
+        return Paths.curve(outFromFlower, driveToShoot2FromFlowerControl1, driveToShoot2FromFlower).constant(driveToShoot2FromFlower);
+    }
+
+    public Path park() {
+        return Paths.curve(driveToShoot2FromFlower, parkControl1, parkControl2, parkControl3, park).heading(Interpolator.piecewise().until(0.5, Interpolator.constant(parkSegment1Heading)).until(1, Interpolator.linear(parkSegment2Start, parkSegment2End)));
+    }
+}
