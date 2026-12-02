@@ -22,14 +22,14 @@ final class ScoringHardware {
     static final double REVERSE_POWER = -0.5; // works, may want to optimize
     static final double SHOOTER_POWER = 1100; // WORKS BUT NEEDS TUNING
 
-    static final double FLOWER_LEFT_UP = .2;
-    static final double FLOWER_RIGHT_UP = .8+rightOffset;
-    static final double FLOWER_LEFT_BLOCK = 0.4;
-    static final double FLOWER_RIGHT_BLOCK = 0.6+rightOffset;
-    static final double FLOWER_LEFT_INTAKE = .775;
-    static final double FLOWER_RIGHT_INTAKE = .225+rightOffset;
-    static final double OUTTAKE_BLOCKER_BLOCKING = 0.5; // UNTESTED
-    static final double OUTTAKE_BLOCKER_SHOOTING = 0.5; // UNTESTED
+    static final double FLOWER_LEFT_UP = .775;
+    static final double FLOWER_RIGHT_UP = .225+rightOffset;
+    static final double FLOWER_LEFT_BLOCK = 0.6;
+    static final double FLOWER_RIGHT_BLOCK = 0.4+rightOffset;
+    static final double FLOWER_LEFT_INTAKE = .2;
+    static final double FLOWER_RIGHT_INTAKE = .8+rightOffset;
+    static final double OUTTAKE_BLOCKER_BLOCKING = 0.25; // UNTESTED
+    static final double OUTTAKE_BLOCKER_SHOOTING = 0.75; // UNTESTED
 
     private final HardwareMap hardwareMap;
     private Servo flowerLeft;

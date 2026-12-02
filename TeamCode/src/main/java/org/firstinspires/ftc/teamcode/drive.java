@@ -111,6 +111,13 @@ public class drive extends OpMode {
         }
 
 
+        if (gamepad1.right_trigger_pressed || gamepad2.right_trigger_pressed){
+            scoring.blockerShoot();
+        } else{
+            scoring.blockerBlock();
+        }
+
+
         // Scoring controls
         scoring.update(
                 gamepad1.left_trigger_pressed || gamepad2.left_trigger_pressed,

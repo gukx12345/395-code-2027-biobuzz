@@ -84,7 +84,7 @@ public class pedroDrive extends OpMode {
     public void loop() {
         if (gamepad1.dpad_left){
             autoAim=true;
-        }else if (gamepad1.right_stick_x != 0 || gamepad1.left_stick_x !=0 || gamepad1.left_stick_y != 0){
+        }else if (gamepad1.right_stick_x != 0){
             autoAim=false;
         }
 
@@ -121,6 +121,8 @@ public class pedroDrive extends OpMode {
             // auto sets the heading to face the hive
             DrivePowers powers = ManualDrive.fieldCentric(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x, follower.pose().heading());
             ManualDrive.headingLock(follower, Constants.foresightConfig.headingFeedback.get(), powers,hiveAngle);
+            telemetry.addLine("FIELD centric");
+            telemetry.addLine("AUTO AIMING");
         }else{
             if (robotCentric) {
                 ManualDrive.driveOrHold(follower, -gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
@@ -141,6 +143,12 @@ public class pedroDrive extends OpMode {
             shooterOn=false;
         }
         // ahh
+
+        if (gamepad1.right_trigger_pressed || gamepad2.right_trigger_pressed){
+            scoring.blockerShoot();
+        } else{
+            scoring.blockerBlock();
+        }
 
         // Scoring controls
         scoring.update(
