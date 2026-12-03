@@ -47,7 +47,14 @@ public class pedroDrive extends OpMode {
         if (gamepad1.a) {
             Pose robotPose = follower.pose();
             Pose cornerPose = new Pose(8.44632178681658, 133.16362847222223, 0);
+
+            follower.stop();
             follower.setPose(cornerPose);
+            follower.update();
+
+            telemetry.addData("Reset pose", follower.pose());
+            telemetry.addData("Follower mode", follower.mode());
+            telemetry.update();
         }
 
         // If you press the left bumper, you get a drive from the point of view of the robot

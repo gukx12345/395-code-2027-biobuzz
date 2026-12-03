@@ -118,6 +118,8 @@ public class bad2Tip extends LinearOpMode {
 
             telemetry.update();
         }
+
+        OpModeStorage.autonomousEndPose = follower.pose();
     }
 
     public Path prepareToCollectSpike() {
