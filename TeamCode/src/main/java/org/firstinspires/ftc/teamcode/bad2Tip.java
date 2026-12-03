@@ -27,59 +27,58 @@ public class bad2Tip extends LinearOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(59.3429, 7.9925, 90);
-    private final Pose prepareToCollectSpike = poseFactory.of(23.0187, 7.8559, 180);
+    private final Pose start = poseFactory.of(54.3429, 7.9925, 270); //59.3429 before
+    private final Pose prepareToCollectSpike = poseFactory.of(23.0187, 6.5559, 180); //original y is 7.8559
     private final Pose prepareToCollectSpikeControl1 = poseFactory.of(41.5677, 23.069, 0);
-    private final Pose prepareToCollectSpikeSegment1Start = poseFactory.of(23.0187, 7.8559, 270);
-    private final Pose prepareToCollectSpikeSegment1End = poseFactory.of(23.0187, 7.8559, 270);
-    private final Pose prepareToCollectSpikeSegment2Start = poseFactory.of(23.0187, 7.8559, 270);
-    private final Pose prepareToCollectSpikeSegment2End = poseFactory.of(23.0187, 7.8559, 180);
-    private final Pose prepareToCollectSpikeSegment3Start = poseFactory.of(23.0187, 7.8559, 180);
-    private final Pose prepareToCollectSpikeSegment3End = poseFactory.of(23.0187, 7.8559, 180);
-    private final Pose collectSpike = poseFactory.of(8.36, 7.86, 179.984);
-    private final Pose driveToShoot2 = poseFactory.of(59.3266, 131.7803, 90);
+    private final Pose prepareToCollectSpikeSegment1Start = poseFactory.of(23.0187, 6.5559, 270); // original y is 7.8559
+    private final Pose prepareToCollectSpikeSegment1End = poseFactory.of(23.0187, 6.5559, 270);// original y is 7.8559
+    private final Pose prepareToCollectSpikeSegment2Start = poseFactory.of(23.0187, 6.5559, 270);// original y is 7.8559
+    private final Pose prepareToCollectSpikeSegment2End = poseFactory.of(23.0187, 6.5559, 180);// original y is 7.8559
+    private final Pose prepareToCollectSpikeSegment3Start = poseFactory.of(23.0187, 6.5559, 180);// original y is 7.8559
+    private final Pose prepareToCollectSpikeSegment3End = poseFactory.of(23.0187, 6.5559, 180);// original y is 7.8559
+    private final Pose collectSpike = poseFactory.of(7.56, 6.55, 179.984); //original y is 7.86, original x is 8.36
+    private final Pose driveToShoot2 = poseFactory.of(59.3266, 125, 90); // original is 131.7803
     private final Pose driveToShoot2Control1 = poseFactory.of(32.8374, 70.0747, 0);
     private final Pose driveToShoot2Control2 = poseFactory.of(26.0346, 130.6601, 0);
     private final Pose driveToShoot2Control3 = poseFactory.of(62.5664, 108.83, 0);
-    private final Pose driveToShoot2Segment1Start = poseFactory.of(59.3266, 131.7803, 180);
-    private final Pose driveToShoot2Segment1End = poseFactory.of(59.3266, 131.7803, 180);
-    private final Pose driveToShoot2Segment2Start = poseFactory.of(59.3266, 131.7803, 180);
-    private final Pose driveToShoot2Segment2End = poseFactory.of(59.3266, 131.7803, 90);
+    private final Pose driveToShoot2Segment1Start = poseFactory.of(59.3266, 125, 180);
+    private final Pose driveToShoot2Segment1End = poseFactory.of(59.3266, 125, 180);
+    private final Pose driveToShoot2Segment2Start = poseFactory.of(59.3266, 125, 180);
+    private final Pose driveToShoot2Segment2End = poseFactory.of(59.3266, 125, 90);
     private final Pose prepareToFlowerIntake = poseFactory.of(46.7148, 114.7991, 90);
     private final Pose prepareToFlowerIntakeControl1 = poseFactory.of(63.7557, 112.0825, 0);
-    private final Pose collectFlower = poseFactory.of(46.71, 125.0197, 90.0267);
+    private final Pose collectFlower = poseFactory.of(46.71, 122.0197, 90.0267); // original 125.0197 y
     private final Pose outFromFlower = poseFactory.of(46.71, 114.8, 90);
-    private final Pose driveToShoot2FromFlower = poseFactory.of(59.33, 131.78, 90);
+    private final Pose driveToShoot2FromFlower = poseFactory.of(59.33, 125, 90); // original 131.78
     private final Pose driveToShoot2FromFlowerControl1 = poseFactory.of(64.0898, 112.233, 0);
-    private final Pose park = poseFactory.of(13.0804, 88.6427, 0);
+    private final Pose park = poseFactory.of(8, 88.6427, 0); // original 13.0804
     private final Pose parkControl1 = poseFactory.of(65.2451, 108.3786, 0);
     private final Pose parkControl2 = poseFactory.of(21.7418, 130.6269, 0);
     private final Pose parkControl3 = poseFactory.of(33.7381, 69.1183, 0);
-    private final Pose parkSegment1Heading = poseFactory.of(13.0804, 88.6427, 90);
-    private final Pose parkSegment2Start = poseFactory.of(13.0804, 88.6427, 90);
-    private final Pose parkSegment2End = poseFactory.of(13.0804, 88.6427, 0);
+    private final Pose parkSegment1Heading = poseFactory.of(8, 88.6427, 90);
+    private final Pose parkSegment2Start = poseFactory.of(8, 88.6427, 90);
+    private final Pose parkSegment2End = poseFactory.of(8, 88.6427, 0);
 
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
                 scoring.shootSequence(),
+                waitMs(500),
                 scoring.spinUpOnlyCommand,
                 follow(follower, prepareToCollectSpike()),
+                waitMs(1000),
                 scoring.intakeAndFlywheelCommand,
                 follow(follower, collectSpike()),
-                waitMs(500),
+                waitMs(1500),
                 scoring.spinUpOnlyCommand,
                 follow(follower, driveToShoot2()),
                 scoring.alreadyOnFlywheelShootSequenceKeepOn(),
                 follow(follower, prepareToFlowerIntake()),
                 scoring.flowerIntakeCommand,
-                waitMs(500),
+                waitMs(1500),
                 scoring.intakeAndFlywheelCommand,
                 follow(follower, collectFlower()),
-                waitMs(500),
-                follow(follower, outFromFlower()),
-                follow(follower, collectFlower()),
-                waitMs(500),
+                waitMs(1000),
                 follow(follower, outFromFlower()),
                 scoring.flowerUpCommand,
                 waitMs(500),
@@ -98,6 +97,8 @@ public class bad2Tip extends LinearOpMode {
         follower.update();
 
         scoring = new ScoringHardware(hardwareMap);
+
+        scoring.flowerUp();
 
         waitForStart();
         schedule(autoRoutine());
@@ -124,7 +125,10 @@ public class bad2Tip extends LinearOpMode {
     }
 
     public Path collectSpike() {
-        return Paths.line(prepareToCollectSpike, collectSpike).tangent();
+        return Paths.line(prepareToCollectSpike, collectSpike).tangent().with(Constants.foresightConfig.maxPathSpeed.at(0.5));
+    }
+    public Path reverseCollectSpike(){
+        return Paths.line(collectSpike,prepareToCollectSpike).reverseTangent().with(Constants.foresightConfig.maxPathSpeed.at(0.5));
     }
 
     public Path driveToShoot2() {
@@ -136,7 +140,7 @@ public class bad2Tip extends LinearOpMode {
     }
 
     public Path collectFlower() {
-        return Paths.line(prepareToFlowerIntake, collectFlower).tangent();
+        return Paths.line(prepareToFlowerIntake, collectFlower).tangent().with(Constants.foresightConfig.maxPathSpeed.at(0.5));
     }
 
     public Path outFromFlower() {

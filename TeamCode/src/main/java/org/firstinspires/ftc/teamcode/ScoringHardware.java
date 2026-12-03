@@ -17,19 +17,20 @@ import static com.pedropathing.ivy.groups.Groups.sequential;
 final class ScoringHardware {
     // Bench tuning values
     static final double rightOffset=0.04;
+    static final double bothOffset=0.075;
     static final double INTAKE_POWER = 0.8;
     static final double TRANSFER_POWER = 1; // may work best if we just use intake value, this is an alternative for faster fire rate
     static final double REVERSE_POWER = -0.5; // works, may want to optimize
     static final double SHOOTER_POWER = 1100; // WORKS BUT NEEDS TUNING
 
-    static final double FLOWER_LEFT_UP = .775;
-    static final double FLOWER_RIGHT_UP = .225+rightOffset;
-    static final double FLOWER_LEFT_BLOCK = 0.6;
-    static final double FLOWER_RIGHT_BLOCK = 0.4+rightOffset;
-    static final double FLOWER_LEFT_INTAKE = .2;
-    static final double FLOWER_RIGHT_INTAKE = .8+rightOffset;
-    static final double OUTTAKE_BLOCKER_BLOCKING = 0.25; // UNTESTED
-    static final double OUTTAKE_BLOCKER_SHOOTING = 0.75; // UNTESTED
+    static final double FLOWER_LEFT_UP = .775+bothOffset;
+    static final double FLOWER_RIGHT_UP = .225+rightOffset-bothOffset;
+    static final double FLOWER_LEFT_BLOCK = 0.6+bothOffset;
+    static final double FLOWER_RIGHT_BLOCK = 0.4+rightOffset-bothOffset;
+    static final double FLOWER_LEFT_INTAKE = .2+bothOffset;
+    static final double FLOWER_RIGHT_INTAKE = .8+rightOffset-bothOffset;
+    static final double OUTTAKE_BLOCKER_BLOCKING = 0.5; // UNTESTED
+    static final double OUTTAKE_BLOCKER_SHOOTING = 0.35; // UNTESTED
 
     private final HardwareMap hardwareMap;
     private Servo flowerLeft;
@@ -69,7 +70,9 @@ final class ScoringHardware {
     public Command intakeOnNothingElseCommand = instant(() -> update(true,false,false,false));
     public Command allOffCommand = instant(() -> update(false,false,false,false));
     public Command intakeAndFlywheelCommand = instant(() -> update(true,true,false,false));
+    public Command transferAndFlywheelCommand = instant(() -> update(false,true,true,false));
     public Command spinUpOnlyCommand = instant(() -> update(false,true,false,false));
+    public Command spinUpPlusReverse = instant(() -> update(false,true,false,true));
 //    public Command waitForFlywheel = waitUntil(() -> shooter.getVelocity()>(SHOOTER_POWER-41));
 
     void setPowers(double intakePower, double transferPower, double shooterPower) {
@@ -132,8 +135,9 @@ final class ScoringHardware {
                 spinUpOnlyCommand,
                 waitMs(2000),
                 blockerShootCommand,
+                spinUpPlusReverse,
                 waitMs(250),
-                intakeAndFlywheelCommand,
+                transferAndFlywheelCommand,
                 waitMs(1000),
                 allOffCommand,
                 blockerBlockCommand
@@ -143,8 +147,9 @@ final class ScoringHardware {
     public Command alreadyOnFlywheelShootSequenceKeepOn(){
         return sequential(
                 blockerShootCommand,
+                spinUpPlusReverse,
                 waitMs(250),
-                intakeAndFlywheelCommand,
+                transferAndFlywheelCommand,
                 waitMs(1000),
                 blockerBlockCommand,
                 spinUpOnlyCommand
