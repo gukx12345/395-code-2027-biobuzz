@@ -120,9 +120,9 @@ public class drive extends OpMode {
 
         // Scoring controls
         scoring.update(
-                gamepad1.left_trigger_pressed || gamepad2.left_trigger_pressed,
+                gamepad1.left_trigger>0.1 || gamepad2.left_trigger>0.1,
                 shooterOn,
-                gamepad1.right_trigger_pressed || gamepad2.left_trigger_pressed,
+                gamepad1.right_trigger_pressed || gamepad2.right_trigger_pressed,
                 gamepad1.x || gamepad2.x);
 
         if (gamepad1.dpad_down || gamepad2.dpad_down){
