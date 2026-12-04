@@ -21,7 +21,7 @@ final class ScoringHardware {
     static final double INTAKE_POWER = 0.8;
     static final double TRANSFER_POWER = 1; // may work best if we just use intake value, this is an alternative for faster fire rate
     static final double REVERSE_POWER = -0.5; // works, may want to optimize
-    static final double SHOOTER_POWER = 1100; // WORKS BUT NEEDS TUNING
+    static final double SHOOTER_POWER = 1080; // WORKS BUT NEEDS TUNING
 
     static final double FLOWER_LEFT_UP = .775+bothOffset;
     static final double FLOWER_RIGHT_UP = .225+rightOffset-bothOffset;

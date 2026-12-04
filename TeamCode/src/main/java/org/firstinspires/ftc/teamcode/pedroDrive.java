@@ -16,7 +16,6 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.ManualDrive;
-@Disabled
 @TeleOp(name = "pedro drive", group = "Robot")
 public class pedroDrive extends OpMode {
     private ScoringHardware scoring;
@@ -80,16 +79,16 @@ public class pedroDrive extends OpMode {
 
         if (autoAim) {
             // auto sets the heading to face the hive
-            DrivePowers powers = ManualDrive.fieldCentric(-gamepad1.left_stick_y, gamepad1.left_stick_x, -gamepad1.right_stick_x, follower.pose().heading());
+            DrivePowers powers = ManualDrive.fieldCentric(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x, follower.pose().heading());
             ManualDrive.headingLock(follower, Constants.foresightConfig.headingFeedback.get(), powers, hiveAngle);
             telemetry.addLine("FIELD centric");
             telemetry.addLine("AUTO AIMING");
         } else {
             if (robotCentric) {
-                ManualDrive.driveOrHold(follower, -gamepad1.left_stick_y, gamepad1.left_stick_x, -gamepad1.right_stick_x);
+                ManualDrive.driveOrHold(follower, -gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x);
                 telemetry.addLine("ROBOT centric");
             } else {
-                DrivePowers powers = ManualDrive.fieldCentric(-gamepad1.left_stick_y, gamepad1.left_stick_x, -gamepad1.right_stick_x, follower.pose().heading());
+                DrivePowers powers = ManualDrive.fieldCentric(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x, follower.pose().heading());
                 ManualDrive.driveOrHold(follower, powers);
                 telemetry.addLine("FIELD centric");
             }
