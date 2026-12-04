@@ -23,8 +23,8 @@ final class ScoringHardware {
     static final double REVERSE_POWER = -0.5; // works, may want to optimize
     static final double SHOOTER_POWER = 1080; // WORKS BUT NEEDS TUNING
 
-    static final double FLOWER_LEFT_UP = .775+bothOffset;
-    static final double FLOWER_RIGHT_UP = .225+rightOffset-bothOffset;
+    static final double FLOWER_LEFT_UP = .75+bothOffset;
+    static final double FLOWER_RIGHT_UP = .25+rightOffset-bothOffset;
     static final double FLOWER_LEFT_BLOCK = 0.6+bothOffset;
     static final double FLOWER_RIGHT_BLOCK = 0.4+rightOffset-bothOffset;
     static final double FLOWER_LEFT_INTAKE = .2+bothOffset;
