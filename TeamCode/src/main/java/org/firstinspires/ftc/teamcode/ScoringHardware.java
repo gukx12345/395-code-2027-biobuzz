@@ -134,19 +134,14 @@ final class ScoringHardware {
         return sequential(
                 spinUpOnlyCommand,
                 waitMs(2000),
-                blockerShootCommand,
-                spinUpPlusReverse,
-                waitMs(250),
-                transferAndFlywheelCommand,
-                waitMs(1000),
-                allOffCommand,
-                blockerBlockCommand
+                alreadyOnFlywheelShootSequenceKeepOn()
         );
     }
-
     public Command alreadyOnFlywheelShootSequenceKeepOn(){
         return sequential(
                 blockerShootCommand,
+                transferAndFlywheelCommand,
+                waitMs(1000),
                 spinUpPlusReverse,
                 waitMs(250),
                 transferAndFlywheelCommand,
