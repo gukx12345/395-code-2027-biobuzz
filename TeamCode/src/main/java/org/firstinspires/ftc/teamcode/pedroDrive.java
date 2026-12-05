@@ -80,7 +80,10 @@ public class pedroDrive extends OpMode {
         if (autoAim) {
             // auto sets the heading to face the hive
             DrivePowers powers = ManualDrive.fieldCentric(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x, follower.pose().heading());
-            ManualDrive.headingLock(follower, Constants.foresightConfig.headingFeedback.get(), powers, hiveAngle);
+            powers = ManualDrive.headingLock(follower, Constants.foresightConfig.headingFeedback.get(), powers, hiveAngle,
+                    Constants.foresightConfig.headingBrakeCoefficients.get().x(),
+                    Constants.foresightConfig.headingBrakeCoefficients.get().y(),0.5);
+            ManualDrive.driveOrHold(follower,powers);
             telemetry.addLine("FIELD centric");
             telemetry.addLine("AUTO AIMING");
         } else {
