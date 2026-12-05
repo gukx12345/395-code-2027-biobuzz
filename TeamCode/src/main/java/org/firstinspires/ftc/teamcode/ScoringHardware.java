@@ -32,6 +32,8 @@ final class ScoringHardware {
     static final double OUTTAKE_BLOCKER_BLOCKING = 0.5; // UNTESTED
     static final double OUTTAKE_BLOCKER_SHOOTING = 0.35; // UNTESTED
 
+    private boolean shotTriggerWasHeld;
+    private double shotStarted = Double.NEGATIVE_INFINITY;
     private final HardwareMap hardwareMap;
     private Servo flowerLeft;
     private Servo flowerRight;
@@ -55,6 +57,26 @@ final class ScoringHardware {
 
         shooter.setDirection(DcMotor.Direction.REVERSE);
         intake.setDirection(DcMotor.Direction.REVERSE);
+    }
+
+    void updateTeleOp(boolean intakeHeld, boolean shooterOn, boolean shotTriggerHeld,
+                      boolean clearHeld, double now) {
+        if (!shotTriggerHeld || clearHeld) {
+            shotStarted = Double.NEGATIVE_INFINITY;
+        } else if (!shotTriggerWasHeld) {
+            shotStarted = now;
+        }
+        shotTriggerWasHeld = shotTriggerHeld;
+
+        double elapsed = now - shotStarted;
+        boolean shooting = elapsed < 2.25;
+        boolean reversing = shooting && elapsed >= 1.0 && elapsed < 1.25;
+        if (shooting) {
+            blockerShoot();
+        } else {
+            blockerBlock();
+        }
+        update(intakeHeld && !shooting, shooterOn, shooting && !reversing, clearHeld || reversing);
     }
 
     void update(boolean intakeHeld, boolean spinHeld, boolean transferHeld, boolean clearHeld) {

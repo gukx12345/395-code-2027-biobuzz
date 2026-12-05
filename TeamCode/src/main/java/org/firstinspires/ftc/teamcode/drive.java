@@ -24,7 +24,6 @@ public class drive extends OpMode {
     private ScoringHardware scoring;
     boolean shooterOn = false;
     boolean robotCentric = false;
-    boolean halfSpeed=false;
 
     @Override
     public void init() {
@@ -111,19 +110,12 @@ public class drive extends OpMode {
         }
 
 
-        if (gamepad1.right_trigger_pressed || gamepad2.right_trigger_pressed){
-            scoring.blockerShoot();
-        } else{
-            scoring.blockerBlock();
-        }
-
-
-        // Scoring controls
-        scoring.update(
-                gamepad1.left_trigger>0.1 || gamepad2.left_trigger>0.1,
+        scoring.updateTeleOp(
+                gamepad1.left_trigger > 0.1 || gamepad2.left_trigger > 0.1,
                 shooterOn,
                 gamepad1.right_trigger_pressed || gamepad2.right_trigger_pressed,
-                gamepad1.x || gamepad2.x);
+                gamepad1.x || gamepad2.x,
+                getRuntime());
 
         if (gamepad1.dpad_down || gamepad2.dpad_down){
             scoring.flowerIntake();
@@ -170,12 +162,9 @@ public class drive extends OpMode {
         double backLeftPower = forward - right + rotate;
 
 
-        if (gamepad1.rightBumperWasPressed()){
-            halfSpeed = !halfSpeed;
-        }
         double maxPower = 1.0;
         double maxSpeed = 1;
-        if(halfSpeed){
+        if (gamepad1.right_bumper) {
             maxSpeed=0.5;
             telemetry.addLine("HALF speed");
         }else{

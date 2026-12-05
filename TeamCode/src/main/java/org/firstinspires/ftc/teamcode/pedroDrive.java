@@ -22,7 +22,6 @@ public class pedroDrive extends OpMode {
     private Follower follower;
     boolean shooterOn = false;
     boolean robotCentric = false;
-    boolean halfSpeed = false;
     boolean autoAim = false;
 
     @Override
@@ -38,7 +37,7 @@ public class pedroDrive extends OpMode {
     public void loop() {
         if (gamepad1.dpad_left) {
             autoAim = true;
-        } else if (gamepad1.right_stick_x != 0) {
+        } else if (Math.abs(gamepad1.right_stick_x) > 0.1) {
             autoAim = false;
         }
         // If you press the A button, then you reset the Yaw to be zero from the way
@@ -62,40 +61,40 @@ public class pedroDrive extends OpMode {
             robotCentric = !robotCentric;
         }
 
-        //finds angle needed to face the hive
-        // x=57.75 y=90 or 51
         Pose robotPose = follower.pose();
-        double hiveAngle = 0;
-        if (robotPose.y() > 70) {
-            //aim for top hive (park zone hive)
-            // 57.75, 90
-            hiveAngle = Math.atan((90 - robotPose.y()) / (57.75 - robotPose.x()));
-        } else {
-            //aim for bottom hive (garden hive)
-            // 57.75 51
-            hiveAngle = Math.atan((51 - robotPose.y()) / (57.75 - robotPose.x()));
-        }
+        double hiveY = robotPose.y() > 70 ? 90 : 51;
+        double dx = 57.75 - robotPose.x();
+        double dy = hiveY - robotPose.y();
+        // Aim the opposite end of the chassis at the hive.
+        double hiveAngle = dx == 0 && dy == 0 ? robotPose.heading() : Math.atan2(-dy, -dx);
 
-
+        double speed = gamepad1.right_bumper ? 0.5 : 1.0;
+        double forward = -gamepad1.left_stick_y;
+        double strafe = -gamepad1.left_stick_x;
+        double turn = -gamepad1.right_stick_x;
+        boolean fieldCentric = autoAim || !robotCentric;
+        DrivePowers powers = fieldCentric
+                ? ManualDrive.fieldCentric(forward, strafe, turn, robotPose.heading())
+                : new DrivePowers(forward, strafe, turn);
         if (autoAim) {
-            // auto sets the heading to face the hive
-            DrivePowers powers = ManualDrive.fieldCentric(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x, follower.pose().heading());
             powers = ManualDrive.headingLock(follower, Constants.foresightConfig.headingFeedback.get(), powers, hiveAngle,
                     Constants.foresightConfig.headingBrakeCoefficients.get().x(),
-                    Constants.foresightConfig.headingBrakeCoefficients.get().y(),0.5);
-            ManualDrive.driveOrHold(follower,powers);
-            telemetry.addLine("FIELD centric");
+                    Constants.foresightConfig.headingBrakeCoefficients.get().y(), 0.5);
+        }
+        DrivePowers scaled = new DrivePowers(
+                powers.forward() * speed, powers.strafe() * speed, powers.turn() * speed);
+        if (autoAim) {
+            follower.manual(scaled);
+            telemetry.addData("Aim target / heading", "%.1f / %.1f deg",
+                    Math.toDegrees(hiveAngle), Math.toDegrees(robotPose.heading()));
+            telemetry.addData("Aim turn", "%.3f", scaled.turn());
             telemetry.addLine("AUTO AIMING");
         } else {
-            if (robotCentric) {
-                ManualDrive.driveOrHold(follower, -gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x);
-                telemetry.addLine("ROBOT centric");
-            } else {
-                DrivePowers powers = ManualDrive.fieldCentric(-gamepad1.left_stick_y, -gamepad1.left_stick_x, -gamepad1.right_stick_x, follower.pose().heading());
-                ManualDrive.driveOrHold(follower, powers);
-                telemetry.addLine("FIELD centric");
-            }
+            // Scale the input threshold with power so half speed preserves the stick deadband.
+            ManualDrive.driveOrHold(follower, scaled, 0.1 * speed, 0.2);
         }
+        telemetry.addLine(fieldCentric ? "FIELD centric" : "ROBOT centric");
+        telemetry.addLine(gamepad1.right_bumper ? "HALF speed" : "FULL speed");
         follower.update();
 
         if (gamepad1.y || gamepad2.y) {
@@ -107,18 +106,12 @@ public class pedroDrive extends OpMode {
         }
         // ahh
 
-        if (gamepad1.right_trigger_pressed || gamepad2.right_trigger_pressed) {
-            scoring.blockerShoot();
-        } else {
-            scoring.blockerBlock();
-        }
-
-        // Scoring controls
-        scoring.update(
-                gamepad1.left_trigger_pressed || gamepad2.left_trigger_pressed,
+        scoring.updateTeleOp(
+                gamepad1.left_trigger > 0.1 || gamepad2.left_trigger > 0.1,
                 shooterOn,
-                gamepad1.right_trigger_pressed || gamepad2.left_trigger_pressed,
-                gamepad1.x || gamepad2.x);
+                gamepad1.right_trigger_pressed || gamepad2.right_trigger_pressed,
+                gamepad1.x || gamepad2.x,
+                getRuntime());
 
         if (gamepad1.dpad_down || gamepad2.dpad_down) {
             scoring.flowerIntake();

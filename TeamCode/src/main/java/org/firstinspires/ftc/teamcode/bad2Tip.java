@@ -28,15 +28,15 @@ public class bad2Tip extends LinearOpMode {
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
     private final Pose start = poseFactory.of(54.3429, 7.9925, 270); //59.3429 before
-    private final Pose prepareToCollectSpike = poseFactory.of(23.0187, 6.5559, 180); //original y is 7.8559
+    private final Pose prepareToCollectSpike = poseFactory.of(23.0187, 6.0, 180); //original y is 7.8559
     private final Pose prepareToCollectSpikeControl1 = poseFactory.of(41.5677, 23.069, 0);
-    private final Pose prepareToCollectSpikeSegment1Start = poseFactory.of(23.0187, 6.5559, 270); // original y is 7.8559
-    private final Pose prepareToCollectSpikeSegment1End = poseFactory.of(23.0187, 6.5559, 270);// original y is 7.8559
-    private final Pose prepareToCollectSpikeSegment2Start = poseFactory.of(23.0187, 6.5559, 270);// original y is 7.8559
-    private final Pose prepareToCollectSpikeSegment2End = poseFactory.of(23.0187, 6.5559, 180);// original y is 7.8559
-    private final Pose prepareToCollectSpikeSegment3Start = poseFactory.of(23.0187, 6.5559, 180);// original y is 7.8559
-    private final Pose prepareToCollectSpikeSegment3End = poseFactory.of(23.0187, 6.5559, 180);// original y is 7.8559
-    private final Pose collectSpike = poseFactory.of(7.56, 6.55, 179.984); //original y is 7.86, original x is 8.36
+    private final Pose prepareToCollectSpikeSegment1Start = poseFactory.of(23.0187, 6.0, 270); // original y is 7.8559
+    private final Pose prepareToCollectSpikeSegment1End = poseFactory.of(23.0187, 6.0, 270);// original y is 7.8559
+    private final Pose prepareToCollectSpikeSegment2Start = poseFactory.of(23.0187, 6.0, 270);// original y is 7.8559
+    private final Pose prepareToCollectSpikeSegment2End = poseFactory.of(23.0187, 6.0, 180);// original y is 7.8559
+    private final Pose prepareToCollectSpikeSegment3Start = poseFactory.of(23.0187, 6.0, 180);// original y is 7.8559
+    private final Pose prepareToCollectSpikeSegment3End = poseFactory.of(23.0187, 6.0, 180);// original y is 7.8559
+    private final Pose collectSpike = poseFactory.of(7.0, 6.0, 179.984); //original y is 7.86, original x is 8.36
     private final Pose driveToShoot2 = poseFactory.of(59.3266, 125, 90); // original is 131.7803
     private final Pose driveToShoot2Control1 = poseFactory.of(32.8374, 70.0747, 0);
     private final Pose driveToShoot2Control2 = poseFactory.of(26.0346, 130.6601, 0);
@@ -127,7 +127,7 @@ public class bad2Tip extends LinearOpMode {
     }
 
     public Path collectSpike() {
-        return Paths.line(prepareToCollectSpike, collectSpike).tangent().with(Constants.foresightConfig.maxPathSpeed.at(0.5));
+        return Paths.line(prepareToCollectSpike, collectSpike).tangent().with(Constants.foresightConfig.maxPathSpeed.at(0.3));
     }
     public Path reverseCollectSpike(){
         return Paths.line(collectSpike,prepareToCollectSpike).reverseTangent().with(Constants.foresightConfig.maxPathSpeed.at(0.5));
