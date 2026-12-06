@@ -1,6 +1,10 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.pedropathing.follower.Follower;
+import com.qualcomm.hardware.lynx.LynxModule;
+import java.util.ArrayList;
+import java.util.List;
 
 import com.pedropathing.math.Pose;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
@@ -15,15 +19,22 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.ManualDrive;
+@Config
 @TeleOp(name = "pedro drive", group = "Robot")
 public class pedroDrive extends OpMode {
 
     private ScoringHardware scoring;
     private Follower follower;
-    boolean shooterOn = false;
     boolean robotCentric = false;
     boolean autoAim = false;
 
+    public static boolean autoBulkReads = true;
+
+    private List<LynxModule> hubs;
+    private final List<LynxModule.BulkCachingMode> previousBulkModes = new ArrayList<>();
+    private long totalDriveNanos;
+    private long totalScoringNanos;
+    private int timedSections;
     private long previousLoopStart;
     private long totalLoopNanos;
     private long worstLoopNanos;
@@ -31,6 +42,13 @@ public class pedroDrive extends OpMode {
 
     @Override
     public void init() {
+        if (autoBulkReads) {
+            hubs = hardwareMap.getAll(LynxModule.class);
+            for (LynxModule hub : hubs) {
+                previousBulkModes.add(hub.getBulkCachingMode());
+                hub.setBulkCachingMode(LynxModule.BulkCachingMode.AUTO);
+            }
+        }
         scoring = new ScoringHardware(hardwareMap);
         follower = Constants.create(hardwareMap);
 
@@ -64,39 +82,29 @@ public class pedroDrive extends OpMode {
             follower.setPose(new Pose(8.44632178681658, 133.16362847222223, 0));
             follower.update();
             telemetry.addData("Reset pose", follower.pose());
-            telemetry.update();
+            if (!reportLoop) {
+                telemetry.update();
+            }
         } else {
             updateDrive(reportLoop);
         }
 
-        if (gamepad1.y || gamepad2.y) {
-            shooterOn = true;
-        }
-
-        if (gamepad1.b || gamepad2.b) {
-            shooterOn = false;
-        }
-
-        scoring.updateTeleOp(
-                gamepad1.left_trigger > 0.1 || gamepad2.left_trigger > 0.1,
-                shooterOn,
-                gamepad1.right_trigger_pressed || gamepad2.right_trigger_pressed,
-                gamepad1.x || gamepad2.x,
-                gamepad1.b || gamepad2.b,
-                getRuntime());
-
-        if (gamepad1.dpad_down || gamepad2.dpad_down) {
-            scoring.flowerIntake();
-        } else if (gamepad1.dpad_right || gamepad2.dpad_right) {
-            scoring.flowerBlock();
-        } else if (gamepad1.dpad_up || gamepad2.dpad_up) {
-            scoring.flowerUp();
-        }
+        long scoringStart = System.nanoTime();
+        scoring.updateTeleOp(gamepad1, gamepad2, getRuntime());
+        totalDriveNanos += scoringStart - loopStart;
+        totalScoringNanos += System.nanoTime() - scoringStart;
+        timedSections++;
 
         if (reportLoop) {
             telemetry.addData("Loop avg / worst", "%.1f / %.1f ms",
                     totalLoopNanos / (measuredLoops * 1_000_000.0), worstLoopNanos / 1_000_000.0);
+            telemetry.addData("Drive / scoring avg", "%.2f / %.2f ms",
+                    totalDriveNanos / (timedSections * 1_000_000.0),
+                    totalScoringNanos / (timedSections * 1_000_000.0));
             telemetry.update();
+            totalDriveNanos = 0;
+            totalScoringNanos = 0;
+            timedSections = 0;
             totalLoopNanos = 0;
             worstLoopNanos = 0;
             measuredLoops = 0;
@@ -153,6 +161,11 @@ public class pedroDrive extends OpMode {
 
     @Override
     public void stop() {
+        if (hubs != null) {
+            for (int i = 0; i < previousBulkModes.size(); i++) {
+                hubs.get(i).setBulkCachingMode(previousBulkModes.get(i));
+            }
+        }
         if (follower != null) {
             follower.stop();
             follower.update();

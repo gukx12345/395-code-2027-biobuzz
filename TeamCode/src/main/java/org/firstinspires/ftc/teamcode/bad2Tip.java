@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode;
 import static com.pedropathing.api.Paths.*;
 import com.pedropathing.api.Paths;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
@@ -19,8 +20,12 @@ import com.pedropathing.paths.interpolator.Interpolator;
 
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
+@Config
 @Autonomous(name = "2Tip", group = "Autonomous")
 public class bad2Tip extends LinearOpMode {
+
+    public static double flywheelTolerance = 45;
+    public static double flywheelTarget = ScoringHardware.SHOOTER_POWER;
 
     private Follower follower;
     private ScoringHardware scoring;
@@ -36,7 +41,7 @@ public class bad2Tip extends LinearOpMode {
     private final Pose prepareToCollectSpikeSegment2End = poseFactory.of(23.0187, 6.0, 180);// original y is 7.8559
     private final Pose prepareToCollectSpikeSegment3Start = poseFactory.of(23.0187, 6.0, 180);// original y is 7.8559
     private final Pose prepareToCollectSpikeSegment3End = poseFactory.of(23.0187, 6.0, 180);// original y is 7.8559
-    private final Pose collectSpike = poseFactory.of(7.0, 6.0, 179.984); //original y is 7.86, original x is 8.36
+    private final Pose collectSpike = poseFactory.of(7.0, 6.0, 179.984);
     private final Pose driveToShoot2 = poseFactory.of(59.3266, 125, 90); // original is 131.7803
     private final Pose driveToShoot2Control1 = poseFactory.of(32.8374, 70.0747, 0);
     private final Pose driveToShoot2Control2 = poseFactory.of(26.0346, 130.6601, 0);
@@ -62,7 +67,9 @@ public class bad2Tip extends LinearOpMode {
     // Autonomous routine
     public Command autoRoutine() {
         return sequential(
-                scoring.shootSequence(),
+                scoring.spinUpOnlyCommand,
+                scoring.waitForFlywheel(flywheelTolerance, 2.0),
+                scoring.alreadyOnFlywheelShootSequenceKeepOn(),
                 waitMs(500),
                 scoring.spinUpOnlyCommand,
                 follow(follower, prepareToCollectSpike()),
@@ -72,6 +79,7 @@ public class bad2Tip extends LinearOpMode {
                 waitMs(1500),
                 scoring.spinUpOnlyCommand,
                 follow(follower, driveToShoot2()),
+                scoring.waitForFlywheel(flywheelTolerance, 0.5),
                 scoring.alreadyOnFlywheelShootSequenceKeepOn(),
                 follow(follower, prepareToFlowerIntake()),
                 scoring.flowerIntakeCommand,
@@ -84,6 +92,7 @@ public class bad2Tip extends LinearOpMode {
                 waitMs(500),
                 scoring.spinUpOnlyCommand,
                 follow(follower, driveToShoot2FromFlower()),
+                scoring.waitForFlywheel(flywheelTolerance, 0.5),
                 scoring.alreadyOnFlywheelShootSequenceKeepOn(),
                 follow(follower, park())
         );
@@ -96,7 +105,9 @@ public class bad2Tip extends LinearOpMode {
         follower.setPose(start);
         follower.update();
 
-        scoring = new ScoringHardware(hardwareMap);
+        double target = Double.isFinite(flywheelTarget) && flywheelTarget > 0
+                ? flywheelTarget : ScoringHardware.SHOOTER_POWER;
+        scoring = new ScoringHardware(hardwareMap, target);
 
         scoring.flowerUp();
         scoring.blockerBlock();

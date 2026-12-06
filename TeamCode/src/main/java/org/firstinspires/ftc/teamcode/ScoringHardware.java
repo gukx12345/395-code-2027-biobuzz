@@ -3,6 +3,8 @@ package org.firstinspires.ftc.teamcode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Gamepad;
+import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 
@@ -32,6 +34,12 @@ final class ScoringHardware {
     static final double OUTTAKE_BLOCKER_BLOCKING = 0.5; // UNTESTED
     static final double OUTTAKE_BLOCKER_SHOOTING = 0.35; // UNTESTED
 
+    private boolean shooterOn;
+    private boolean teleOp;
+    private double lastShooterVelocity = Double.NaN;
+    private double lastIntakePower = Double.NaN;
+    private double lastFlowerLeft = Double.NaN;
+    private double lastBlockerPosition = Double.NaN;
     private boolean shotTriggerWasHeld;
     private double shotStarted = Double.NEGATIVE_INFINITY;
     private final HardwareMap hardwareMap;
@@ -41,8 +49,14 @@ final class ScoringHardware {
     final DcMotor intake;
 //    private final DcMotor transfer;
     private final DcMotorEx shooter;
+    private final double shooterTarget;
 
     ScoringHardware(HardwareMap hardwareMap) {
+        this(hardwareMap, SHOOTER_POWER);
+    }
+
+    ScoringHardware(HardwareMap hardwareMap, double shooterTarget) {
+        this.shooterTarget = shooterTarget;
         this.hardwareMap = hardwareMap;
         intake = hardwareMap.get(DcMotor.class, "intake");
 //        transfer = hardwareMap.get(DcMotor.class, "transfer");
@@ -59,7 +73,28 @@ final class ScoringHardware {
         intake.setDirection(DcMotor.Direction.REVERSE);
     }
 
-    void updateTeleOp(boolean intakeHeld, boolean shooterOn, boolean shotTriggerHeld,
+    void updateTeleOp(Gamepad driver, Gamepad operator, double now) {
+        teleOp = true;
+        boolean stopShot = driver.b || operator.b;
+        if (driver.y || operator.y) {
+            shooterOn = true;
+        }
+        if (stopShot) {
+            shooterOn = false;
+        }
+        updateTeleOp(driver.left_trigger > 0.1 || operator.left_trigger > 0.1,
+                shooterOn, driver.right_trigger_pressed || operator.right_trigger_pressed,
+                driver.x || operator.x, stopShot, now);
+        if (driver.dpad_down || operator.dpad_down) {
+            flowerIntake();
+        } else if (driver.dpad_right || operator.dpad_right) {
+            flowerBlock();
+        } else if (driver.dpad_up || operator.dpad_up) {
+            flowerUp();
+        }
+    }
+
+    private void updateTeleOp(boolean intakeHeld, boolean shooterOn, boolean shotTriggerHeld,
                       boolean clearHeld, boolean stopShot, double now) {
         if (!shotTriggerHeld || clearHeld || stopShot) {
             shotStarted = Double.NEGATIVE_INFINITY;
@@ -81,13 +116,13 @@ final class ScoringHardware {
 
     void update(boolean intakeHeld, boolean spinHeld, boolean transferHeld, boolean clearHeld) {
         if (clearHeld) {
-            setPowers(REVERSE_POWER, REVERSE_POWER, spinHeld ? SHOOTER_POWER : 0);
+            setPowers(REVERSE_POWER, REVERSE_POWER, spinHeld ? shooterTarget : 0);
             return;
         }
 
         setPowers(intakeHeld ? INTAKE_POWER : 0,
                 transferHeld ? TRANSFER_POWER : 0,
-                spinHeld ? SHOOTER_POWER : 0);
+                spinHeld ? shooterTarget : 0);
     }
     public Command intakeOnNothingElseCommand = instant(() -> update(true,false,false,false));
     public Command allOffCommand = instant(() -> update(false,false,false,false));
@@ -98,8 +133,15 @@ final class ScoringHardware {
 //    public Command waitForFlywheel = waitUntil(() -> shooter.getVelocity()>(SHOOTER_POWER-41));
 
     void setPowers(double intakePower, double transferPower, double shooterPower) {
-        shooter.setVelocity(shooterPower);
-        intake.setPower(transferPower != 0 ? transferPower : intakePower);
+        if (!teleOp || lastShooterVelocity != shooterPower) {
+            shooter.setVelocity(shooterPower);
+            lastShooterVelocity = shooterPower;
+        }
+        double requestedIntake = transferPower != 0 ? transferPower : intakePower;
+        if (!teleOp || lastIntakePower != requestedIntake) {
+            intake.setPower(requestedIntake);
+            lastIntakePower = requestedIntake;
+        }
     }
 
     private void initFlower() {
@@ -115,36 +157,45 @@ final class ScoringHardware {
         }
     }
 
-    void flowerUp() {
+    private void setFlower(double left, double right) {
         initFlower();
-        flowerLeft.setPosition(FLOWER_LEFT_UP);
-        flowerRight.setPosition(FLOWER_RIGHT_UP);
+        if (!teleOp || lastFlowerLeft != left) {
+            flowerLeft.setPosition(left);
+            flowerRight.setPosition(right);
+            lastFlowerLeft = left;
+        }
+    }
+
+    void flowerUp() {
+        setFlower(FLOWER_LEFT_UP, FLOWER_RIGHT_UP);
     }
     public Command flowerUpCommand = instant(() -> flowerUp());
 
     void flowerBlock() {
-        initFlower();
-        flowerLeft.setPosition(FLOWER_LEFT_BLOCK);
-        flowerRight.setPosition(FLOWER_RIGHT_BLOCK);
+        setFlower(FLOWER_LEFT_BLOCK, FLOWER_RIGHT_BLOCK);
     }
     public Command flowerBlockCommand = instant(() -> flowerBlock());
 
     void flowerIntake() {
-        initFlower();
-        flowerLeft.setPosition(FLOWER_LEFT_INTAKE);
-        flowerRight.setPosition(FLOWER_RIGHT_INTAKE);
+        setFlower(FLOWER_LEFT_INTAKE, FLOWER_RIGHT_INTAKE);
     }
     public Command flowerIntakeCommand = instant(() -> flowerIntake());
 
-    void blockerBlock() {
+    private void setBlocker(double position) {
         initOuttakeBlocker();
-        outtakeBlocker.setPosition(OUTTAKE_BLOCKER_BLOCKING);
+        if (!teleOp || lastBlockerPosition != position) {
+            outtakeBlocker.setPosition(position);
+            lastBlockerPosition = position;
+        }
+    }
+
+    void blockerBlock() {
+        setBlocker(OUTTAKE_BLOCKER_BLOCKING);
     }
     public Command blockerBlockCommand = instant(() -> blockerBlock());
 
     void blockerShoot() {
-        initOuttakeBlocker();
-        outtakeBlocker.setPosition(OUTTAKE_BLOCKER_SHOOTING);
+        setBlocker(OUTTAKE_BLOCKER_SHOOTING);
     }
     public Command blockerShootCommand = instant(() -> blockerShoot());
 
@@ -169,7 +220,26 @@ final class ScoringHardware {
         );
     }
 
+    Command waitForFlywheel(double tolerance, double timeout) {
+        ElapsedTime wait = new ElapsedTime();
+        double[] readySince = {Double.POSITIVE_INFINITY};
+        return sequential(
+                instant(wait::reset),
+                waitUntil(() -> {
+                    double elapsed = wait.seconds();
+                    if (Math.abs(shooter.getVelocity() - shooterTarget) <= tolerance) {
+                        readySince[0] = Math.min(readySince[0], elapsed);
+                    } else {
+                        readySince[0] = Double.POSITIVE_INFINITY;
+                    }
+                    return elapsed - readySince[0] >= 0.15 || elapsed >= timeout;
+                }));
+    }
+
     void stop() {
+        lastShooterVelocity = Double.NaN;
+        lastIntakePower = Double.NaN;
+        lastBlockerPosition = Double.NaN;
         setPowers(0, 0, 0);
         if (outtakeBlocker != null) {
             blockerBlock();

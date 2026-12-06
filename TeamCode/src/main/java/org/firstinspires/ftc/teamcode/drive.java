@@ -22,7 +22,7 @@ public class drive extends OpMode {
     IMU imu;
 
     private ScoringHardware scoring;
-    boolean shooterOn = false;
+    private double nextDriveTelemetry;
     boolean robotCentric = false;
 
     @Override
@@ -83,49 +83,17 @@ public class drive extends OpMode {
 
         if (robotCentric) {
             driveBot(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
-            telemetry.addLine("ROBOT centric");
         } else {
             driveFieldRelative(-gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x);
-            telemetry.addLine("FIELD centric");
         }
 
-
-        //makes the shooter a toggle based on the Y button
-//        if (shooterOn){
-//            if (gamepad1.yWasPressed() || gamepad2.yWasPressed()){
-//                shooterOn=false;
-//            }
-//        }else {
-//            if (gamepad1.yWasPressed() || gamepad2.yWasPressed()) {
-//                shooterOn = true;
-//            }
-//        }
-
-        if (gamepad1.y || gamepad2.y){
-            shooterOn=true;
+        double now = getRuntime();
+        scoring.updateTeleOp(gamepad1, gamepad2, now);
+        if (now >= nextDriveTelemetry) {
+            telemetry.addLine(robotCentric ? "ROBOT centric" : "FIELD centric");
+            telemetry.update();
+            nextDriveTelemetry = now + 0.2;
         }
-
-        if (gamepad1.b || gamepad2.b){
-            shooterOn=false;
-        }
-
-
-        scoring.updateTeleOp(
-                gamepad1.left_trigger > 0.1 || gamepad2.left_trigger > 0.1,
-                shooterOn,
-                gamepad1.right_trigger_pressed || gamepad2.right_trigger_pressed,
-                gamepad1.x || gamepad2.x,
-                gamepad1.b || gamepad2.b,
-                getRuntime());
-
-        if (gamepad1.dpad_down || gamepad2.dpad_down){
-            scoring.flowerIntake();
-        } else if (gamepad1.dpad_right || gamepad2.dpad_right){
-            scoring.flowerBlock();
-        } else if (gamepad1.dpad_up || gamepad2.dpad_up){
-            scoring.flowerUp();
-        }
-
     }
 
     @Override
