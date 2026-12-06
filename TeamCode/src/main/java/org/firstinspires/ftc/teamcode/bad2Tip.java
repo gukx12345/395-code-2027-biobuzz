@@ -99,27 +99,34 @@ public class bad2Tip extends LinearOpMode {
         scoring = new ScoringHardware(hardwareMap);
 
         scoring.flowerUp();
+        scoring.blockerBlock();
 
         waitForStart();
-        schedule(autoRoutine());
-
-        while (opModeIsActive()) {
-            follower.update();
-            Scheduler.execute();
-
-            telemetry.addData("x", follower.pose().x());
-            telemetry.addData("y", follower.pose().y());
-            telemetry.addData("heading", follower.pose().heading());
-
-            if (follower.currentPath() != null) {
-                telemetry.addData("Current path distance remaining", follower.distanceToEndpoint());
-                telemetry.addData("Path number", follower.pathIndex());
-            }
-
-            telemetry.update();
+        if (isStopRequested()) {
+            return;
         }
 
-        OpModeStorage.autonomousEndPose = follower.pose();
+        schedule(autoRoutine());
+        double lastTelemetry = getRuntime();
+        int loops = 0;
+        try {
+            while (opModeIsActive()) {
+                follower.update();
+                Scheduler.execute();
+
+                double now = getRuntime();
+                loops++;
+                if (now - lastTelemetry >= 0.2) {
+                    telemetry.addData("Pose", follower.pose());
+                    telemetry.addData("Avg loop", "%.1f ms", (now - lastTelemetry) * 1000 / loops);
+                    telemetry.update();
+                    lastTelemetry = now;
+                    loops = 0;
+                }
+            }
+        } finally {
+            OpModeStorage.autonomousEndPose = follower.pose();
+        }
     }
 
     public Path prepareToCollectSpike() {

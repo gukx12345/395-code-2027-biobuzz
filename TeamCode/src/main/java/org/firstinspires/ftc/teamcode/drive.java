@@ -115,6 +115,7 @@ public class drive extends OpMode {
                 shooterOn,
                 gamepad1.right_trigger_pressed || gamepad2.right_trigger_pressed,
                 gamepad1.x || gamepad2.x,
+                gamepad1.b || gamepad2.b,
                 getRuntime());
 
         if (gamepad1.dpad_down || gamepad2.dpad_down){

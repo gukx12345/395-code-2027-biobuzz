@@ -60,8 +60,8 @@ final class ScoringHardware {
     }
 
     void updateTeleOp(boolean intakeHeld, boolean shooterOn, boolean shotTriggerHeld,
-                      boolean clearHeld, double now) {
-        if (!shotTriggerHeld || clearHeld) {
+                      boolean clearHeld, boolean stopShot, double now) {
+        if (!shotTriggerHeld || clearHeld || stopShot) {
             shotStarted = Double.NEGATIVE_INFINITY;
         } else if (!shotTriggerWasHeld) {
             shotStarted = now;
@@ -99,11 +99,7 @@ final class ScoringHardware {
 
     void setPowers(double intakePower, double transferPower, double shooterPower) {
         shooter.setVelocity(shooterPower);
-        intake.setPower(intakePower);
-        if (transferPower != 0){
-            intake.setPower(transferPower);
-        }
-//        intake.setPower(transferPower); //set to intake for now, used to be transfer
+        intake.setPower(transferPower != 0 ? transferPower : intakePower);
     }
 
     private void initFlower() {
@@ -175,5 +171,8 @@ final class ScoringHardware {
 
     void stop() {
         setPowers(0, 0, 0);
+        if (outtakeBlocker != null) {
+            blockerBlock();
+        }
     }
 }
