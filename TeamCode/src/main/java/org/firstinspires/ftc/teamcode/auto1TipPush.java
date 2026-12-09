@@ -85,7 +85,7 @@ public class auto1TipPush extends LinearOpMode {
 
             telemetry.update();
         }
-        OpModeStorage.autonomousEndPose = follower.pose();
+        OpModeStorage.autonomousEndPose = new OpModeStorage.SavedPose(follower.pose(), false);
     }
 
     public Path path1() {

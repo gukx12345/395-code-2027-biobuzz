@@ -18,6 +18,10 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.pedropathing.paths.interpolator.Interpolator;
 
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
+import com.qualcomm.robotcore.util.RobotLog;
+import com.pedropathing.utils.Angle;
+
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 @Config
@@ -29,6 +33,8 @@ public class bad2Tip extends LinearOpMode {
 
     private Follower follower;
     private ScoringHardware scoring;
+    private GoBildaPinpointDriver pinpoint;
+    private boolean reachedPark;
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
@@ -94,13 +100,24 @@ public class bad2Tip extends LinearOpMode {
                 follow(follower, driveToShoot2FromFlower()),
                 scoring.waitForFlywheel(flywheelTolerance, 0.5),
                 scoring.alreadyOnFlywheelShootSequenceKeepOn(),
-                follow(follower, park())
+                follow(follower, park()),
+                instant(() -> {
+                    Pose pose = follower.pose();
+                    reachedPark = hasValidPose(pose)
+                            && Math.hypot(pose.x() - park.x(), pose.y() - park.y())
+                            <= Constants.foresightConfig.translationalConstraint.get()
+                            && Math.abs(Angle.normalizeSigned(pose.heading() - park.heading()))
+                            <= Constants.foresightConfig.headingConstraint.get();
+                })
         );
     }
 
     @Override
     public void runOpMode() {
+        OpModeStorage.autonomousEndPose = null;
+        reachedPark = false;
         Scheduler.reset();
+        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, Constants.localizerConfig.name.get());
         follower = Constants.create(hardwareMap);
         follower.setPose(start);
         follower.update();
@@ -136,8 +153,25 @@ public class bad2Tip extends LinearOpMode {
                 }
             }
         } finally {
-            OpModeStorage.autonomousEndPose = follower.pose();
+            Pose finalPose = follower.pose();
+            if (hasValidPose(finalPose)) {
+                OpModeStorage.autonomousEndPose = new OpModeStorage.SavedPose(finalPose, false);
+                RobotLog.ii("PoseHandoff", "2Tip saved measured pose: %s", finalPose);
+            } else if (reachedPark) {
+                OpModeStorage.autonomousEndPose = new OpModeStorage.SavedPose(park, true);
+                RobotLog.ii("PoseHandoff", "2Tip saved park fallback: %s", park);
+            } else {
+                RobotLog.ii("PoseHandoff", "2Tip rejected pose %s; Pinpoint %s; park confirmed %b",
+                        finalPose, pinpoint.getDeviceStatus(), reachedPark);
+            }
         }
+    }
+
+    private boolean hasValidPose(Pose pose) {
+        return pinpoint.getDeviceStatus() == GoBildaPinpointDriver.DeviceStatus.READY
+                && Double.isFinite(pose.x())
+                && Double.isFinite(pose.y())
+                && Double.isFinite(pose.heading());
     }
 
     public Path prepareToCollectSpike() {

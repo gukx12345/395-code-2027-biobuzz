@@ -15,6 +15,8 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.IMU;
 
 
+import com.qualcomm.robotcore.util.RobotLog;
+
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import com.pedropathing.drivetrain.DrivePowers;
@@ -25,6 +27,8 @@ public class pedroDrive extends OpMode {
 
     private ScoringHardware scoring;
     private Follower follower;
+    private String poseSource;
+    private Pose startingPose;
     boolean robotCentric = false;
     boolean autoAim = false;
 
@@ -52,10 +56,31 @@ public class pedroDrive extends OpMode {
         scoring = new ScoringHardware(hardwareMap);
         follower = Constants.create(hardwareMap);
 
-        follower.setPose(OpModeStorage.autonomousEndPose);
+        OpModeStorage.SavedPose savedPose = OpModeStorage.autonomousEndPose;
+        if (savedPose != null) {
+            follower.setPose(savedPose.pose);
+        }
         follower.update();
-        telemetry.addData("Starting pose", follower.pose());
+        startingPose = follower.pose();
+        if (savedPose == null) {
+            poseSource = "no auto pose";
+        } else {
+            poseSource = savedPose.parkFallback ? "park fallback" : "measured auto pose";
+        }
+        RobotLog.ii("PoseHandoff", "Pedro %s: %s; read back: %s",
+                poseSource, savedPose == null ? null : savedPose.pose, startingPose);
+        init_loop();
+    }
+
+    @Override
+    public void init_loop() {
+        addPoseTelemetry("Pose (" + poseSource + ")", startingPose);
         telemetry.update();
+    }
+
+    private void addPoseTelemetry(String label, Pose pose) {
+        telemetry.addData(label, "X %.2f in | Y %.2f in | heading %.1f deg",
+                pose.x(), pose.y(), Math.toDegrees(pose.heading()));
     }
 
     @Override
@@ -81,10 +106,6 @@ public class pedroDrive extends OpMode {
             follower.stop();
             follower.setPose(new Pose(8.44632178681658, 133.16362847222223, 0));
             follower.update();
-            telemetry.addData("Reset pose", follower.pose());
-            if (!reportLoop) {
-                telemetry.update();
-            }
         } else {
             updateDrive(reportLoop);
         }
@@ -96,6 +117,7 @@ public class pedroDrive extends OpMode {
         timedSections++;
 
         if (reportLoop) {
+            addPoseTelemetry("Pose", follower.pose());
             telemetry.addData("Loop avg / worst", "%.1f / %.1f ms",
                     totalLoopNanos / (measuredLoops * 1_000_000.0), worstLoopNanos / 1_000_000.0);
             telemetry.addData("Drive / scoring avg", "%.2f / %.2f ms",
@@ -136,7 +158,7 @@ public class pedroDrive extends OpMode {
             hiveAngle = dx == 0 && dy == 0 ? robotPose.heading() : Math.atan2(-dy, -dx);
             powers = ManualDrive.headingLock(follower, Constants.foresightConfig.headingFeedback.get(), powers, hiveAngle,
                     Constants.foresightConfig.headingBrakeCoefficients.get().x(),
-                    Constants.foresightConfig.headingBrakeCoefficients.get().y(), 0.5);
+                    Constants.foresightConfig.headingBrakeCoefficients.get().y(), 1);
         }
         DrivePowers scaled = new DrivePowers(
                 powers.forward() * speed, powers.strafe() * speed, powers.turn() * speed);

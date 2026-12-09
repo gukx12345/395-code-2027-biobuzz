@@ -4,6 +4,15 @@ package org.firstinspires.ftc.teamcode;
 import com.pedropathing.math.Pose;
 
 public class OpModeStorage {
-    public static Pose autonomousEndPose = new Pose(0, 0, 0);
-    // default pose to avoid null errors
+    static SavedPose autonomousEndPose;
+
+    static final class SavedPose {
+        final Pose pose;
+        final boolean parkFallback;
+
+        SavedPose(Pose pose, boolean parkFallback) {
+            this.pose = pose;
+            this.parkFallback = parkFallback;
+        }
+    }
 }

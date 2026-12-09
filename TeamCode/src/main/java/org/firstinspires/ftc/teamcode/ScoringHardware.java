@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.acmerobotics.dashboard.config.Config;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
@@ -16,7 +17,9 @@ import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
-final class ScoringHardware {
+@Config
+public final class ScoringHardware {
+    public static boolean skipUnchangedTeleOpWrites = false;
     // Bench tuning values
     static final double rightOffset=0.04;
     static final double bothOffset=0.075;
@@ -41,6 +44,7 @@ final class ScoringHardware {
     private double lastFlowerLeft = Double.NaN;
     private double lastBlockerPosition = Double.NaN;
     private boolean shotTriggerWasHeld;
+    private static final int SHOT_REVERSE_MS = 200;
     private double shotStarted = Double.NEGATIVE_INFINITY;
     private final HardwareMap hardwareMap;
     private Servo flowerLeft;
@@ -74,7 +78,7 @@ final class ScoringHardware {
     }
 
     void updateTeleOp(Gamepad driver, Gamepad operator, double now) {
-        teleOp = true;
+        teleOp = skipUnchangedTeleOpWrites;
         boolean stopShot = driver.b || operator.b;
         if (driver.y || operator.y) {
             shooterOn = true;
@@ -104,8 +108,9 @@ final class ScoringHardware {
         shotTriggerWasHeld = shotTriggerHeld;
 
         double elapsed = now - shotStarted;
-        boolean shooting = elapsed < 2.25;
-        boolean reversing = shooting && elapsed >= 1.0 && elapsed < 1.25;
+        double reverseEnds = 1.0 + SHOT_REVERSE_MS / 1000.0;
+        boolean shooting = elapsed < reverseEnds + 1.0;
+        boolean reversing = elapsed >= 1.0 && elapsed < reverseEnds;
         if (shooting) {
             blockerShoot();
         } else {
@@ -212,7 +217,7 @@ final class ScoringHardware {
                 transferAndFlywheelCommand,
                 waitMs(1000),
                 spinUpPlusReverse,
-                waitMs(250),
+                waitMs(SHOT_REVERSE_MS),
                 transferAndFlywheelCommand,
                 waitMs(1000),
                 blockerBlockCommand,
