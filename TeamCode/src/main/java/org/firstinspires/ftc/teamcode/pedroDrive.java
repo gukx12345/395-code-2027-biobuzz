@@ -2,11 +2,13 @@ package org.firstinspires.ftc.teamcode;
 
 import com.acmerobotics.dashboard.config.Config;
 import com.pedropathing.follower.Follower;
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.lynx.LynxModule;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.pedropathing.math.Pose;
+import com.pedropathing.math.Velocity;
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -33,6 +35,17 @@ public class pedroDrive extends OpMode {
     boolean autoAim = false;
 
     public static boolean autoBulkReads = true;
+    public static double leadTimeSeconds = 0.5;
+    public static double farShooterTicksPerSecond = 1130;
+    public static double farRangeBandInches = 6;
+    private static final double HIVE_X = 57.75;
+    private static final double NEAR_SIDE_HIVE_Y = 51;
+    private static final double NEAR_RANGE_INCHES = Math.hypot(
+            HIVE_X - bad2Tip.START_POSE.x(), NEAR_SIDE_HIVE_Y - bad2Tip.START_POSE.y());
+    private static final double FAR_RANGE_INCHES = Math.hypot(HIVE_X - 10, NEAR_SIDE_HIVE_Y - 10);
+    private double aimShooterTarget;
+
+    private GoBildaPinpointDriver pinpoint;
 
     private List<LynxModule> hubs;
     private final List<LynxModule.BulkCachingMode> previousBulkModes = new ArrayList<>();
@@ -55,6 +68,7 @@ public class pedroDrive extends OpMode {
         }
         scoring = new ScoringHardware(hardwareMap);
         follower = Constants.create(hardwareMap);
+        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, Constants.localizerConfig.name.get());
 
         OpModeStorage.SavedPose savedPose = OpModeStorage.autonomousEndPose;
         if (savedPose != null) {
@@ -102,6 +116,7 @@ public class pedroDrive extends OpMode {
         } else if (aimPressed) {
             autoAim = true;
         }
+        aimShooterTarget = ScoringHardware.SHOOTER_POWER;
         if (resetPose) {
             follower.stop();
             follower.setPose(new Pose(8.44632178681658, 133.16362847222223, 0));
@@ -111,7 +126,7 @@ public class pedroDrive extends OpMode {
         }
 
         long scoringStart = System.nanoTime();
-        scoring.updateTeleOp(gamepad1, gamepad2, getRuntime());
+        scoring.updateTeleOp(gamepad1, gamepad2, getRuntime(), aimShooterTarget);
         totalDriveNanos += scoringStart - loopStart;
         totalScoringNanos += System.nanoTime() - scoringStart;
         timedSections++;
@@ -151,9 +166,28 @@ public class pedroDrive extends OpMode {
                 : new DrivePowers(forward, strafe, turn);
         double hiveAngle = 0;
         if (autoAim) {
-            double hiveY = robotPose.y() > 70 ? 90 : 51;
-            double dx = 57.75 - robotPose.x();
+            double hiveY = robotPose.y() > 70 ? 90 : NEAR_SIDE_HIVE_Y;
+            double dx = HIVE_X - robotPose.x();
             double dy = hiveY - robotPose.y();
+            double range = Math.hypot(dx, dy);
+            if (pinpoint.getDeviceStatus() == GoBildaPinpointDriver.DeviceStatus.READY) {
+                Velocity velocity = follower.velocity();
+                if (Double.isFinite(velocity.vx) && Double.isFinite(velocity.vy)) {
+                    double lead = Double.isFinite(leadTimeSeconds) ? Math.max(0, leadTimeSeconds) : 0;
+                    dx -= velocity.vx * lead;
+                    dy -= velocity.vy * lead;
+                }
+                if (range > NEAR_RANGE_INCHES
+                        && range <= FAR_RANGE_INCHES + Math.max(0, farRangeBandInches)
+                        && Double.isFinite(farShooterTicksPerSecond) && farShooterTicksPerSecond > 0) {
+                    double fraction = Math.min(1, (range - NEAR_RANGE_INCHES)
+                            / (FAR_RANGE_INCHES - NEAR_RANGE_INCHES));
+                    aimShooterTarget += fraction * (farShooterTicksPerSecond - aimShooterTarget);
+                }
+            }
+            if (reportLoop) {
+                telemetry.addData("Range / shooter target", "%.1f in / %.0f ticks/s", range, aimShooterTarget);
+            }
             // Aim the opposite end of the chassis at the hive.
             hiveAngle = dx == 0 && dy == 0 ? robotPose.heading() : Math.atan2(-dy, -dx);
             powers = ManualDrive.headingLock(follower, Constants.foresightConfig.headingFeedback.get(), powers, hiveAngle,

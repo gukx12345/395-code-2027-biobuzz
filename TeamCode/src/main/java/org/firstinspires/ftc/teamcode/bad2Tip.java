@@ -38,7 +38,7 @@ public class bad2Tip extends LinearOpMode {
 
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
-    private final Pose start = poseFactory.of(54.3429, 7.9925, 270); //59.3429 before
+    static final Pose START_POSE = PoseFactory.degrees().of(54.3429, 7.9925, 270); //59.3429 before
     private final Pose prepareToCollectSpike = poseFactory.of(23.0187, 6.0, 180); //original y is 7.8559
     private final Pose prepareToCollectSpikeControl1 = poseFactory.of(41.5677, 23.069, 0);
     private final Pose prepareToCollectSpikeSegment1Start = poseFactory.of(23.0187, 6.0, 270); // original y is 7.8559
@@ -119,7 +119,7 @@ public class bad2Tip extends LinearOpMode {
         Scheduler.reset();
         pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, Constants.localizerConfig.name.get());
         follower = Constants.create(hardwareMap);
-        follower.setPose(start);
+        follower.setPose(START_POSE);
         follower.update();
 
         double target = Double.isFinite(flywheelTarget) && flywheelTarget > 0
@@ -175,7 +175,7 @@ public class bad2Tip extends LinearOpMode {
     }
 
     public Path prepareToCollectSpike() {
-        return Paths.curve(start, prepareToCollectSpikeControl1, prepareToCollectSpike).heading(Interpolator.piecewise().until(0.2, Interpolator.linear(prepareToCollectSpikeSegment1Start, prepareToCollectSpikeSegment1End)).until(0.6, Interpolator.linear(prepareToCollectSpikeSegment2Start, prepareToCollectSpikeSegment2End)).until(1, Interpolator.linear(prepareToCollectSpikeSegment3Start, prepareToCollectSpikeSegment3End)));
+        return Paths.curve(START_POSE, prepareToCollectSpikeControl1, prepareToCollectSpike).heading(Interpolator.piecewise().until(0.2, Interpolator.linear(prepareToCollectSpikeSegment1Start, prepareToCollectSpikeSegment1End)).until(0.6, Interpolator.linear(prepareToCollectSpikeSegment2Start, prepareToCollectSpikeSegment2End)).until(1, Interpolator.linear(prepareToCollectSpikeSegment3Start, prepareToCollectSpikeSegment3End)));
     }
 
     public Path collectSpike() {

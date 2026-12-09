@@ -20,6 +20,7 @@ import static com.pedropathing.ivy.groups.Groups.sequential;
 @Config
 public final class ScoringHardware {
     public static boolean skipUnchangedTeleOpWrites = false;
+    public static int intakeReverseRampMs = 50;
     // Bench tuning values
     static final double rightOffset=0.04;
     static final double bothOffset=0.075;
@@ -41,11 +42,14 @@ public final class ScoringHardware {
     private boolean teleOp;
     private double lastShooterVelocity = Double.NaN;
     private double lastIntakePower = Double.NaN;
+    private final ElapsedTime intakeReverseTimer = new ElapsedTime();
+    private double intakeReverseStartPower;
     private double lastFlowerLeft = Double.NaN;
     private double lastBlockerPosition = Double.NaN;
     private boolean shotTriggerWasHeld;
     private static final int SHOT_REVERSE_MS = 200;
     private double shotStarted = Double.NEGATIVE_INFINITY;
+    private double shotReverseReachedAt = Double.POSITIVE_INFINITY;
     private final HardwareMap hardwareMap;
     private Servo flowerLeft;
     private Servo flowerRight;
@@ -78,17 +82,21 @@ public final class ScoringHardware {
     }
 
     void updateTeleOp(Gamepad driver, Gamepad operator, double now) {
+        updateTeleOp(driver, operator, now, shooterTarget);
+    }
+
+    void updateTeleOp(Gamepad driver, Gamepad operator, double now, double teleOpShooterTarget) {
         teleOp = skipUnchangedTeleOpWrites;
-        boolean stopShot = driver.b || operator.b;
-        if (driver.y || operator.y) {
+        boolean flywheelOff = driver.back || operator.back;
+        boolean stopShot = driver.b || operator.b || flywheelOff;
+        if (flywheelOff) {
+            shooterOn = false;
+        } else if (driver.y || operator.y) {
             shooterOn = true;
         }
-        if (stopShot) {
-            shooterOn = false;
-        }
-        updateTeleOp(driver.left_trigger > 0.1 || operator.left_trigger > 0.1,
-                shooterOn, driver.right_trigger_pressed || operator.right_trigger_pressed,
-                driver.x || operator.x, stopShot, now);
+        updateShot(!stopShot && (driver.left_trigger > 0.1 || operator.left_trigger > 0.1),
+                driver.right_trigger_pressed || operator.right_trigger_pressed, !stopShot && (driver.x || operator.x),
+                stopShot, now, teleOpShooterTarget);
         if (driver.dpad_down || operator.dpad_down) {
             flowerIntake();
         } else if (driver.dpad_right || operator.dpad_right) {
@@ -98,43 +106,52 @@ public final class ScoringHardware {
         }
     }
 
-    private void updateTeleOp(boolean intakeHeld, boolean shooterOn, boolean shotTriggerHeld,
-                      boolean clearHeld, boolean stopShot, double now) {
-        if (!shotTriggerHeld || clearHeld || stopShot) {
+    private void updateShot(boolean intakeHeld, boolean shotTriggerHeld, boolean clearHeld,
+                            boolean stopShot, double now, double teleOpShooterTarget) {
+        if (!shotTriggerHeld || clearHeld || stopShot || !shooterOn) {
             shotStarted = Double.NEGATIVE_INFINITY;
         } else if (!shotTriggerWasHeld) {
             shotStarted = now;
+            shotReverseReachedAt = Double.POSITIVE_INFINITY;
         }
         shotTriggerWasHeld = shotTriggerHeld;
 
         double elapsed = now - shotStarted;
-        double reverseEnds = 1.0 + SHOT_REVERSE_MS / 1000.0;
-        boolean shooting = elapsed < reverseEnds + 1.0;
-        boolean reversing = elapsed >= 1.0 && elapsed < reverseEnds;
+        double fullReverseTime = now - shotReverseReachedAt;
+        double reverseHoldSeconds = SHOT_REVERSE_MS / 1000.0;
+        boolean shooting = Double.isFinite(shotStarted) && fullReverseTime < reverseHoldSeconds + 1.0;
+        boolean reversing = shooting && elapsed >= 1.0 && fullReverseTime < reverseHoldSeconds;
         if (shooting) {
             blockerShoot();
         } else {
             blockerBlock();
         }
-        update(intakeHeld && !shooting, shooterOn, shooting && !reversing, clearHeld || reversing);
+        update(intakeHeld && !shooting, shooterOn ? teleOpShooterTarget : 0,
+                shooting && !reversing, clearHeld || reversing);
+        if (reversing && lastIntakePower == REVERSE_POWER) {
+            shotReverseReachedAt = Math.min(shotReverseReachedAt, now);
+        }
     }
 
     void update(boolean intakeHeld, boolean spinHeld, boolean transferHeld, boolean clearHeld) {
+        update(intakeHeld, spinHeld ? shooterTarget : 0, transferHeld, clearHeld);
+    }
+
+    private void update(boolean intakeHeld, double shooterVelocity, boolean transferHeld, boolean clearHeld) {
         if (clearHeld) {
-            setPowers(REVERSE_POWER, REVERSE_POWER, spinHeld ? shooterTarget : 0);
+            setPowers(REVERSE_POWER, REVERSE_POWER, shooterVelocity);
             return;
         }
 
         setPowers(intakeHeld ? INTAKE_POWER : 0,
                 transferHeld ? TRANSFER_POWER : 0,
-                spinHeld ? shooterTarget : 0);
+                shooterVelocity);
     }
     public Command intakeOnNothingElseCommand = instant(() -> update(true,false,false,false));
     public Command allOffCommand = instant(() -> update(false,false,false,false));
     public Command intakeAndFlywheelCommand = instant(() -> update(true,true,false,false));
     public Command transferAndFlywheelCommand = instant(() -> update(false,true,true,false));
     public Command spinUpOnlyCommand = instant(() -> update(false,true,false,false));
-    public Command spinUpPlusReverse = instant(() -> update(false,true,false,true));
 //    public Command waitForFlywheel = waitUntil(() -> shooter.getVelocity()>(SHOOTER_POWER-41));
 
     void setPowers(double intakePower, double transferPower, double shooterPower) {
@@ -142,7 +159,25 @@ public final class ScoringHardware {
             shooter.setVelocity(shooterPower);
             lastShooterVelocity = shooterPower;
         }
-        double requestedIntake = transferPower != 0 ? transferPower : intakePower;
+        setIntakePower(transferPower != 0 ? transferPower : intakePower);
+    }
+
+    private void setIntakePower(double requestedIntake) {
+        int rampMs = intakeReverseRampMs;
+        if (requestedIntake >= 0 || rampMs <= 0) {
+            intakeReverseStartPower = 0;
+        } else if (intakeReverseStartPower == 0 && lastIntakePower > 0) {
+            intakeReverseStartPower = lastIntakePower;
+            intakeReverseTimer.reset();
+        }
+        if (intakeReverseStartPower > 0) {
+            double progress = Math.min(1.0, intakeReverseTimer.milliseconds() / rampMs);
+            if (progress < 1.0) {
+                requestedIntake = intakeReverseStartPower + (requestedIntake - intakeReverseStartPower) * progress;
+            } else {
+                intakeReverseStartPower = 0;
+            }
+        }
         if (!teleOp || lastIntakePower != requestedIntake) {
             intake.setPower(requestedIntake);
             lastIntakePower = requestedIntake;
@@ -216,7 +251,10 @@ public final class ScoringHardware {
                 blockerShootCommand,
                 transferAndFlywheelCommand,
                 waitMs(1000),
-                spinUpPlusReverse,
+                waitUntil(() -> {
+                    setIntakePower(REVERSE_POWER);
+                    return lastIntakePower == REVERSE_POWER;
+                }),
                 waitMs(SHOT_REVERSE_MS),
                 transferAndFlywheelCommand,
                 waitMs(1000),
