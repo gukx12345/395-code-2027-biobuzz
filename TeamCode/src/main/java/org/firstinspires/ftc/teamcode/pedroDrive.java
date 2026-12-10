@@ -190,9 +190,10 @@ public class pedroDrive extends OpMode {
             }
             // Aim the opposite end of the chassis at the hive.
             hiveAngle = dx == 0 && dy == 0 ? robotPose.heading() : Math.atan2(-dy, -dx);
-            powers = ManualDrive.headingLock(follower, Constants.foresightConfig.headingFeedback.get(), powers, hiveAngle,
-                    Constants.foresightConfig.headingBrakeCoefficients.get().x(),
-                    Constants.foresightConfig.headingBrakeCoefficients.get().y(), 1);
+//            powers = ManualDrive.headingLock(follower, Constants.foresightConfig.headingFeedback.get(), powers, hiveAngle,
+//                    Constants.foresightConfig.headingBrakeCoefficients.get().x(),
+//                    Constants.foresightConfig.headingBrakeCoefficients.get().y(), 1);
+            scoring.autoAimTurret(robotPose.x(),robotPose.y(),robotPose.heading(),hiveAngle);
         }
         DrivePowers scaled = new DrivePowers(
                 powers.forward() * speed, powers.strafe() * speed, powers.turn() * speed);
@@ -207,6 +208,7 @@ public class pedroDrive extends OpMode {
         } else {
             // Scale the input threshold with power so half speed preserves the stick deadband.
             ManualDrive.driveOrHold(follower, scaled, 0.1 * speed, 0.2);
+            scoring.centerTurret();
         }
         if (reportLoop) {
             telemetry.addLine(fieldCentric ? "FIELD centric" : "ROBOT centric");

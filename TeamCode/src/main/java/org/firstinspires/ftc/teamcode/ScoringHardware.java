@@ -54,10 +54,14 @@ public final class ScoringHardware {
     private Servo flowerLeft;
     private Servo flowerRight;
     private Servo outtakeBlocker;
+
+    private Servo turret;
     final DcMotor intake;
 //    private final DcMotor transfer;
     private final DcMotorEx shooter;
     private final double shooterTarget;
+
+
 
     ScoringHardware(HardwareMap hardwareMap) {
         this(hardwareMap, SHOOTER_POWER);
@@ -69,6 +73,8 @@ public final class ScoringHardware {
         intake = hardwareMap.get(DcMotor.class, "intake");
 //        transfer = hardwareMap.get(DcMotor.class, "transfer");
         shooter = hardwareMap.get(DcMotorEx.class, "shooter");
+
+        turret = hardwareMap.get(Servo.class, "turret");
 
         stop();
         intake.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
@@ -277,6 +283,26 @@ public final class ScoringHardware {
                     }
                     return elapsed - readySince[0] >= 0.15 || elapsed >= timeout;
                 }));
+    }
+
+    void autoAimTurret(double x, double y, double heading, double hiveAngle){
+        double wantedServoAngle=0;
+        wantedServoAngle = heading-hiveAngle;
+        wantedServoAngle=wantedServoAngle % Math.toRadians(360);
+
+        double servoPosition = ((129.72973/2)+wantedServoAngle)/129.72973;
+        if (servoPosition>1)
+            servoPosition=1;
+        else if (servoPosition<0) {
+            servoPosition=0;
+        }
+
+        turret.setPosition(servoPosition);
+
+
+    }
+    void centerTurret(){
+        turret.setPosition(0.5);
     }
 
     void stop() {
