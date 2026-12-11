@@ -36,7 +36,7 @@ public class pedroDrive extends OpMode {
 
     public static boolean autoBulkReads = true;
     public static double leadTimeSeconds = 0.5;
-    public static double farShooterTicksPerSecond = 1130;
+    public static double farShooterTicksPerSecond = 1080;
     public static double farRangeBandInches = 6;
     private static final double HIVE_X = 57.75;
     private static final double NEAR_SIDE_HIVE_Y = 51;

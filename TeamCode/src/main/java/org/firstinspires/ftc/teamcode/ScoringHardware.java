@@ -17,6 +17,8 @@ import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+
 @Config
 public final class ScoringHardware {
     public static boolean skipUnchangedTeleOpWrites = false;
@@ -27,7 +29,7 @@ public final class ScoringHardware {
     static final double INTAKE_POWER = 0.8;
     static final double TRANSFER_POWER = 1; // may work best if we just use intake value, this is an alternative for faster fire rate
     static final double REVERSE_POWER = -0.5; // works, may want to optimize
-    static final double SHOOTER_POWER = 1080; // WORKS BUT NEEDS TUNING
+    static final double SHOOTER_POWER = 1100; // WORKS BUT NEEDS TUNING
 
     static final double FLOWER_LEFT_UP = .75+bothOffset;
     static final double FLOWER_RIGHT_UP = .25+rightOffset-bothOffset;
@@ -47,7 +49,7 @@ public final class ScoringHardware {
     private double lastFlowerLeft = Double.NaN;
     private double lastBlockerPosition = Double.NaN;
     private boolean shotTriggerWasHeld;
-    private static final int SHOT_REVERSE_MS = 200;
+    private static final int SHOT_REVERSE_MS = 500;
     private double shotStarted = Double.NEGATIVE_INFINITY;
     private double shotReverseReachedAt = Double.POSITIVE_INFINITY;
     private final HardwareMap hardwareMap;
@@ -287,9 +289,10 @@ public final class ScoringHardware {
 
     void autoAimTurret(double x, double y, double heading, double hiveAngle){
         double wantedServoAngle=0;
-        wantedServoAngle = heading-hiveAngle;
-        wantedServoAngle=wantedServoAngle % Math.toRadians(360);
-        wantedServoAngle=Math.toDegrees(wantedServoAngle);
+//        wantedServoAngle = heading-hiveAngle;
+//        wantedServoAngle=wantedServoAngle;
+
+        wantedServoAngle= AngleUnit.normalizeDegrees(Math.toDegrees(heading-hiveAngle));
 
         double servoPosition = ((129.72973/2)-wantedServoAngle)/129.72973;
         if (servoPosition>1)

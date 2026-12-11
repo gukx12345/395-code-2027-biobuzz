@@ -10,14 +10,15 @@ import com.qualcomm.robotcore.hardware.Servo;
 @TeleOp(name="Shooter PIDF Tuner")
 public class shooterPIDFtester extends LinearOpMode {
     DcMotorEx shooter;
+
     public double highVelocity=1100;
     public double lowVelocity=800;
     double currentTargetVelocity=highVelocity;
 
-    public double P=500;
+    public double P=135;
     public double I=0;
-    public double D=0;
-    public double F=0;
+    public double D=15;
+    public double F=15;
 
     public boolean isFlywheelOn=true;
 
@@ -79,9 +80,9 @@ public class shooterPIDFtester extends LinearOpMode {
 
 
             if (gamepad1.dpadRightWasPressed()){
-                F=F+increment;
+                D=D+increment;
             }else if (gamepad1.dpadLeftWasPressed()){
-                F=F-increment;
+                D=D-increment;
             }
 
 

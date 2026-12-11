@@ -128,6 +128,7 @@ public class bad2Tip extends LinearOpMode {
 
         scoring.flowerUp();
         scoring.blockerBlock();
+        scoring.centerTurret();
 
         waitForStart();
         if (isStopRequested()) {
