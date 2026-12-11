@@ -289,8 +289,9 @@ public final class ScoringHardware {
         double wantedServoAngle=0;
         wantedServoAngle = heading-hiveAngle;
         wantedServoAngle=wantedServoAngle % Math.toRadians(360);
+        wantedServoAngle=Math.toDegrees(wantedServoAngle);
 
-        double servoPosition = ((129.72973/2)+wantedServoAngle)/129.72973;
+        double servoPosition = ((129.72973/2)-wantedServoAngle)/129.72973;
         if (servoPosition>1)
             servoPosition=1;
         else if (servoPosition<0) {
