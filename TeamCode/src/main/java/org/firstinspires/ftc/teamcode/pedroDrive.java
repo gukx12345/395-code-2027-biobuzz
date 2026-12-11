@@ -111,11 +111,12 @@ public class pedroDrive extends OpMode {
 
         boolean resetPose = gamepad1.aWasPressed();
         boolean aimPressed = gamepad1.dpadLeftWasPressed();
-        if (resetPose || Math.abs(gamepad1.right_stick_x) > 0.1) {
+        if (resetPose) {
             autoAim = false;
         } else if (aimPressed) {
-            autoAim = true;
+            autoAim = !autoAim;
         }
+
         aimShooterTarget = ScoringHardware.SHOOTER_POWER;
         if (resetPose) {
             follower.stop();
