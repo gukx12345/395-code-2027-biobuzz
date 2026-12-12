@@ -92,12 +92,13 @@ public class bad2Tip extends LinearOpMode {
                 waitMs(1500),
                 scoring.intakeAndFlywheelCommand,
                 follow(follower, collectFlower()),
-                waitMs(1000),
+                waitMs(2000),
                 follow(follower, outFromFlower()),
                 scoring.flowerUpCommand,
                 waitMs(500),
                 scoring.spinUpOnlyCommand,
                 follow(follower, driveToShoot2FromFlower()),
+                waitMs(500),
                 scoring.waitForFlywheel(flywheelTolerance, 0.5),
                 scoring.alreadyOnFlywheelShootSequenceKeepOn(),
                 follow(follower, park()),
@@ -128,7 +129,7 @@ public class bad2Tip extends LinearOpMode {
 
         scoring.flowerUp();
         scoring.blockerBlock();
-        scoring.centerTurret();
+//        scoring.centerTurret();
 
         waitForStart();
         if (isStopRequested()) {

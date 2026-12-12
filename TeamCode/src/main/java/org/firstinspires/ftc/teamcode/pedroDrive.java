@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.pedropathing.follower.Follower;
 import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.lynx.LynxModule;
@@ -9,12 +11,8 @@ import java.util.List;
 
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Velocity;
-import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.IMU;
 
 
 import com.qualcomm.robotcore.util.RobotLog;
@@ -43,6 +41,8 @@ public class pedroDrive extends OpMode {
     private static final double NEAR_RANGE_INCHES = Math.hypot(
             HIVE_X - bad2Tip.START_POSE.x(), NEAR_SIDE_HIVE_Y - bad2Tip.START_POSE.y());
     private static final double FAR_RANGE_INCHES = Math.hypot(HIVE_X - 10, NEAR_SIDE_HIVE_Y - 10);
+    private static final double TURRET_OFFSET_RATE_RAD_PER_SEC = 3;
+    private double turretOffsetRadians;
     private double aimShooterTarget;
 
     private GoBildaPinpointDriver pinpoint;
@@ -59,6 +59,7 @@ public class pedroDrive extends OpMode {
 
     @Override
     public void init() {
+        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
         if (autoBulkReads) {
             hubs = hardwareMap.getAll(LynxModule.class);
             for (LynxModule hub : hubs) {
@@ -100,8 +101,8 @@ public class pedroDrive extends OpMode {
     @Override
     public void loop() {
         long loopStart = System.nanoTime();
+        long loopNanos = previousLoopStart == 0 ? 0 : loopStart - previousLoopStart;
         if (previousLoopStart != 0) {
-            long loopNanos = loopStart - previousLoopStart;
             totalLoopNanos += loopNanos;
             worstLoopNanos = Math.max(worstLoopNanos, loopNanos);
             measuredLoops++;
@@ -116,6 +117,12 @@ public class pedroDrive extends OpMode {
         } else if (aimPressed) {
             autoAim = !autoAim;
         }
+
+//        double offsetInput = gamepad2.right_stick_x;
+//        if (Math.abs(offsetInput) > 0.05) {
+//            double seconds = Math.min(loopNanos / 1_000_000_000.0, 0.1);
+//            turretOffsetRadians += offsetInput * TURRET_OFFSET_RATE_RAD_PER_SEC * seconds;
+//        }
 
         aimShooterTarget = ScoringHardware.SHOOTER_POWER;
         if (resetPose) {
@@ -134,11 +141,17 @@ public class pedroDrive extends OpMode {
 
         if (reportLoop) {
             addPoseTelemetry("Pose", follower.pose());
-            telemetry.addData("Loop avg / worst", "%.1f / %.1f ms",
-                    totalLoopNanos / (measuredLoops * 1_000_000.0), worstLoopNanos / 1_000_000.0);
-            telemetry.addData("Drive / scoring avg", "%.2f / %.2f ms",
-                    totalDriveNanos / (timedSections * 1_000_000.0),
-                    totalScoringNanos / (timedSections * 1_000_000.0));
+            double targetVelocity = scoring.getCommandedShooterVelocity();
+            double currentVelocity = scoring.getMeasuredShooterVelocity();
+            telemetry.addData("target velocity", targetVelocity);
+            telemetry.addData("current velocity", currentVelocity);
+            telemetry.addData("error", targetVelocity - currentVelocity);
+            telemetry.addData("autoaim offset", "%+.1f deg", Math.toDegrees(turretOffsetRadians));
+//            telemetry.addData("Loop avg / worst", "%.1f / %.1f ms",
+//                    totalLoopNanos / (measuredLoops * 1_000_000.0), worstLoopNanos / 1_000_000.0);
+//            telemetry.addData("Drive / scoring avg", "%.2f / %.2f ms",
+//                    totalDriveNanos / (timedSections * 1_000_000.0),
+//                    totalScoringNanos / (timedSections * 1_000_000.0));
             telemetry.update();
             totalDriveNanos = 0;
             totalScoringNanos = 0;
@@ -194,7 +207,8 @@ public class pedroDrive extends OpMode {
 //            powers = ManualDrive.headingLock(follower, Constants.foresightConfig.headingFeedback.get(), powers, hiveAngle,
 //                    Constants.foresightConfig.headingBrakeCoefficients.get().x(),
 //                    Constants.foresightConfig.headingBrakeCoefficients.get().y(), 1);
-            scoring.autoAimTurret(robotPose.x(),robotPose.y(),robotPose.heading(),hiveAngle);
+            hiveAngle -= turretOffsetRadians;
+            scoring.autoAimTurret(robotPose.x(), robotPose.y(), robotPose.heading(), hiveAngle);
         }
         DrivePowers scaled = new DrivePowers(
                 powers.forward() * speed, powers.strafe() * speed, powers.turn() * speed);
@@ -209,7 +223,7 @@ public class pedroDrive extends OpMode {
         } else {
             // Scale the input threshold with power so half speed preserves the stick deadband.
             ManualDrive.driveOrHold(follower, scaled, 0.1 * speed, 0.2);
-            scoring.centerTurret();
+            scoring.autoAimTurret(0, 0, 0, -turretOffsetRadians);
         }
         if (reportLoop) {
             telemetry.addLine(fieldCentric ? "FIELD centric" : "ROBOT centric");

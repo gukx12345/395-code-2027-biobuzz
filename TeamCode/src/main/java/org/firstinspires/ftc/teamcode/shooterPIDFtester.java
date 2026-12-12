@@ -1,5 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -29,6 +31,7 @@ public class shooterPIDFtester extends LinearOpMode {
 
 
     @Override public void runOpMode(){
+        telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
         shooter = hardwareMap.get(DcMotorEx.class, "shooter");
 
@@ -92,11 +95,11 @@ public class shooterPIDFtester extends LinearOpMode {
 
 
             double currentVelocity=shooter.getVelocity();
-            double error =currentTargetVelocity-currentVelocity;
+            double targetVelocity = isFlywheelOn ? currentTargetVelocity : 0.0;
 
-            telemetry.addData("target velocity",currentTargetVelocity);
-            telemetry.addData("current velocity", "%.2f",currentVelocity);
-            telemetry.addData("error", "%.2f",error);
+            telemetry.addData("target velocity", targetVelocity);
+            telemetry.addData("current velocity", currentVelocity);
+            telemetry.addData("error", targetVelocity - currentVelocity);
             telemetry.addLine("-------------------------------------");
             telemetry.addData("P",P);
             telemetry.addData("I",I);

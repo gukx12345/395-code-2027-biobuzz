@@ -16,6 +16,7 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.ManualDrive;
+@Disabled
 @TeleOp(name = "old pedro drive", group = "Robot")
 public class oldPedroDrive extends OpMode {
     private ScoringHardware scoring;

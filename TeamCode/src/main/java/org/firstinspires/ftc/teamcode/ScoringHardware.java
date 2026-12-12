@@ -24,8 +24,8 @@ public final class ScoringHardware {
     public static boolean skipUnchangedTeleOpWrites = false;
     public static int intakeReverseRampMs = 50;
     // Bench tuning values
-    static final double rightOffset=0.04;
-    static final double bothOffset=0.075;
+    static final double rightOffset=0.17;
+    static final double bothOffset=0.07;
     static final double INTAKE_POWER = 0.8;
     static final double TRANSFER_POWER = 1; // may work best if we just use intake value, this is an alternative for faster fire rate
     static final double REVERSE_POWER = -0.5; // works, may want to optimize
@@ -57,6 +57,7 @@ public final class ScoringHardware {
     private Servo flowerRight;
     private Servo outtakeBlocker;
 
+    private static final double TURRET_OFFSET_RADIANS = 0.38;
     private Servo turret;
     final DcMotor intake;
 //    private final DcMotor transfer;
@@ -87,6 +88,7 @@ public final class ScoringHardware {
 
         shooter.setDirection(DcMotor.Direction.REVERSE);
         intake.setDirection(DcMotor.Direction.REVERSE);
+        centerTurret();
     }
 
     void updateTeleOp(Gamepad driver, Gamepad operator, double now) {
@@ -161,6 +163,14 @@ public final class ScoringHardware {
     public Command transferAndFlywheelCommand = instant(() -> update(false,true,true,false));
     public Command spinUpOnlyCommand = instant(() -> update(false,true,false,false));
 //    public Command waitForFlywheel = waitUntil(() -> shooter.getVelocity()>(SHOOTER_POWER-41));
+
+    double getCommandedShooterVelocity() {
+        return lastShooterVelocity;
+    }
+
+    double getMeasuredShooterVelocity() {
+        return shooter.getVelocity();
+    }
 
     void setPowers(double intakePower, double transferPower, double shooterPower) {
         if (!teleOp || lastShooterVelocity != shooterPower) {
@@ -292,7 +302,7 @@ public final class ScoringHardware {
 //        wantedServoAngle = heading-hiveAngle;
 //        wantedServoAngle=wantedServoAngle;
 
-        wantedServoAngle= AngleUnit.normalizeDegrees(Math.toDegrees(heading-hiveAngle));
+        wantedServoAngle= AngleUnit.normalizeDegrees(Math.toDegrees(heading - hiveAngle - TURRET_OFFSET_RADIANS));
 
         double servoPosition = ((129.72973/2)-wantedServoAngle)/129.72973;
         if (servoPosition>1)
@@ -306,7 +316,8 @@ public final class ScoringHardware {
 
     }
     void centerTurret(){
-        turret.setPosition(0.5);
+
+        autoAimTurret(0,0,0,0);
     }
 
     void stop() {
