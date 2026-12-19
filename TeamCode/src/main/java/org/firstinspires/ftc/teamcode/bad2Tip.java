@@ -81,7 +81,7 @@ public class bad2Tip extends LinearOpMode {
                 follow(follower, prepareToCollectSpike()),
                 waitMs(1000),
                 scoring.intakeAndFlywheelCommand,
-                follow(follower, collectSpike()),
+                follow(follower, collectSpike()).raceWith(waitMs(4000)),
                 waitMs(1500),
                 scoring.spinUpOnlyCommand,
                 follow(follower, driveToShoot2()),
